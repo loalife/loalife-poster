@@ -8618,7 +8618,7 @@ function App(){
                 <Icon name="users" size={16}/> {t("share.title")}
               </button>
             )}
-            <button className="yl-menu-btn" onClick={()=>setSearchOpen(true)} aria-label={t("search.title")} title={t("search.title")}><Icon name="search" size={20}/></button>
+            <button className="yl-menu-btn yl-bell-labeled" onClick={()=>setSearchOpen(true)} aria-label={t("search.title")} title={t("search.title")}><Icon name="search" size={18}/><span className="yl-bell-label">{t("search.short")}</span></button>
             <button className="yl-menu-btn yl-bell yl-bell-labeled" onClick={openNotices} aria-label={t("notices.title")+(unreadNoticeCount>0?" "+unreadNoticeCount:"")} title={t("notices.title")}><Icon name="bell" size={18}/><span className="yl-bell-label">{t("notices.short")}{unreadNoticeCount>0&&noticeBreakdown?"・"+noticeBreakdown:""}</span>{unreadNoticeCount>0&&<span className="yl-bell-badge">{unreadNoticeCount>9?"9+":unreadNoticeCount}</span>}</button>
             <button className="yl-menu-btn" onClick={()=>setMenuOpen(true)} aria-label={t("a11y.menu")} title={t("a11y.menu")}><Icon name="menu" size={22}/></button>
           </div>
