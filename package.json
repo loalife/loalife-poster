@@ -4,7 +4,6 @@
   "private": true,
   "description": "LOALIFE — 家族みんなの状態をひと目で（iOS / Android ネイティブアプリ）",
   "scripts": {
-    "build": "python3 build-src/build.py",
     "assemble": "node scripts/assemble-www.js",
     "cap:sync": "npm run assemble && cap sync",
     "cap:add:ios": "npm run assemble && cap add ios",
@@ -14,7 +13,8 @@
     "cap:run:ios": "npm run cap:sync && cap run ios",
     "cap:run:android": "npm run cap:sync && cap run android",
     "assets": "npm run assemble && capacitor-assets generate --iconBackgroundColor '#F0EBDF' --iconBackgroundColorDark '#1B1712' --splashBackgroundColor '#F0EBDF' --splashBackgroundColorDark '#1B1712'",
-    "test": "node ../loalife-tests/run-all.js"
+    "test": "node ../loalife-tests/run-all.js",
+    "build:app": "python3 build-src/build.py"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.1",
