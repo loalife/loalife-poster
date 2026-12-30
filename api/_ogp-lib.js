@@ -15,7 +15,7 @@ const SITE_ORIGIN = "https://loalife-poster.vercel.app";
 const SITE_NAME = "LOALIFE";
 const GENERIC_OG_IMAGE = SITE_ORIGIN + "/icon-any-512.png";
 // サイト共通の説明文（Kao決定文。index.html の meta description と同一文）
-const SITE_DESCRIPTION = "大切な家族の毎日を、ひとつの場所で。ペットと子どもの食事・散歩・健康・予定、そしてもしもの時の備えまで記録できます。";
+const SITE_DESCRIPTION = "ごはん、散歩、体重、薬、病院の予定。ペットと子どもの毎日と、迷子ポスター・緊急カードまで、ここで記録できます。";
 
 // プレビューボットの User-Agent トークン（小文字・部分一致）。
 // 必ず「ボット専用トークン」に限定すること。特に LINE は:
