@@ -22,7 +22,7 @@ SRC = os.path.join(ROOT, "build-src")
 HTML = os.path.join(ROOT, "index.html")
 BUNDLE = os.path.join(SRC, "app.bundle.js")
 ESBUILD = os.path.join(SRC, "node_modules", ".bin", "esbuild")
-SOURCES = [os.path.join(SRC, f) for f in ("app.jsx", "schema.js", "firebase.js")]
+SOURCES = [os.path.join(SRC, f) for f in ("app.jsx", "schema.js", "firebase.js", "messages.js")]
 MARKER = '<div id="root"></div>'
 
 
