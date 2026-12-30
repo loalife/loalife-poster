@@ -43,13 +43,13 @@ npm run test:rules   # loalife-tests 側。Firestoreルールのエミュレー�
   ビルド済み `index.html` を `www/` に同梱する）。手順は `CAPACITOR-SETUP.md`。
 - `loalife-app/`（Expo）は使わない雛形。削除して構わない（CAPACITOR-SETUP.md にも明記）。
 
-## app.jsx 分割計画（未着手・2026-12-30時点）
+## app.jsx 分割計画（2026-12-30に1を実施）
 
 `build-src/app.jsx` は約12,400行の単一ファイル。壊すリスクが高いため一括分割はせず、
 触るついでに少しずつ切り出す。優先順位：
 
-1. `MESSAGES` 辞書（3285〜3741行、約460行・4言語）→ `build-src/messages.js`
-   （依存がほぼ無く、切り出しが最も安全。将来の言語別遅延読み込みの前提にもなる）
+1. ✅ `MESSAGES` 辞書 → `build-src/messages.js`（2026-12-30実施。app.jsxは約12,489行→約12,087行）
+   （将来の言語別遅延読み込みの前提にもなる）
 2. 純粋関数群（日付・距離・整形など冒頭のユーティリティ）→ `build-src/util.js`
 3. 大きな定数表（犬種リスト、詩、毒物リスト等）→ `build-src/data.js`
 4. 独立コンポーネント（CountUp, Confetti, DailyPoemCard 等）→ `build-src/components/`
