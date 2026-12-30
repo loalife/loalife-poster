@@ -793,7 +793,7 @@ const PetCardView=({state,data,lang,onStart,friendSaved,existing,showHomeHint,on
     {(d.instagram||d.tiktok||d.youtube||d.video)&&<div className="yl-petpage-sns">{d.instagram&&<a className="yl-sns-btn insta" href={"https://www.instagram.com/"+d.instagram+"/"} target="_blank" rel="noreferrer">📷 Instagram</a>}{d.tiktok&&<a className="yl-sns-btn tiktok" href={"https://www.tiktok.com/@"+d.tiktok} target="_blank" rel="noreferrer">🎵 TikTok</a>}{d.youtube&&<a className="yl-sns-btn youtube" href={d.youtube} target="_blank" rel="noreferrer">▶️ YouTube</a>}{d.video&&<a className="yl-sns-btn video" href={d.video} target="_blank" rel="noreferrer">🎬 {tr(lang,"card.videoWatch")}</a>}</div>}
   </>);
   const savedNote=friendSaved?<p className="yl-petpage-saved">🐶 {tr(lang,"card.friendSaved")}</p>:null;
-  const ctaBlock=preview?null:(<>{savedNote}<button className="yl-petpage-cta" onClick={onStart}>{existing?ctaLabel:tr(lang,"petpage.ctaOwn")}</button>{!existing&&<p className="yl-petpage-ctasub">{tr(lang,"petpage.ctaSub")}</p>}{homeHint}<p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p><PublicLangSwitch lang={lang} onLang={onLang}/></>);
+  const ctaBlock=preview?null:(<>{savedNote}<button className="yl-petpage-cta" onClick={onStart}>{existing?ctaLabel:tr(lang,"petpage.ctaOwn")}</button>{!existing&&<p className="yl-petpage-ctasub">{tr(lang,"petpage.ctaSub")}<br/>{tr(lang,"petpage.noSignup")}</p>}{homeHint}<p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p><PublicLangSwitch lang={lang} onLang={onLang}/></>);
   // 迷子モード：テーマより優先して、同じURLのまま緊急表示に切り替える。
   // 見つけた人が迷わず連絡できるよう、写真・名前・連絡先を大きく出す。
   if(d.lost){
@@ -1725,7 +1725,7 @@ const loadCareTipState=()=>{ try{ const s=JSON.parse(localStorage.getItem(CARE_T
 // 記録タブの情報設計：セクションを「毎日つけるもの(record)」と「ときどき・もしも(manage)」に頻度で振り分ける。
 // この順序＝各タブでの既定の並び。SECSEG は key→どちらのタブに出すか。
 const SEC_DEF={
-  record:["diary","routine","chore","walk","toilet","nursing","feed","meds","help","prep"],
+  record:["diary","routine","chore","batch","walk","toilet","nursing","feed","meds","help","prep"],
   manage:["list","certs","docs","health","growth","review","supply","expense","belong","allowance","foodreg","album","vet","sheet1","cards"],
 };
 const SECSEG=Object.fromEntries(Object.entries(SEC_DEF).flatMap(([seg,keys])=>keys.map(k=>[k,seg])));
@@ -3423,6 +3423,7 @@ const ICONS={
   trash:'<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6"/>',
   chevron:'<path d="M9 6l6 6-6 6"/>',
   phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2 4.2 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.6a16 16 0 0 0 6 6l1.1-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
   menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>',
   tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0l-7.2-7.2A2 2 0 0 1 2.8 12V4a1.2 1.2 0 0 1 1.2-1.2h8a2 2 0 0 1 1.4.6l7.2 7.2a2 2 0 0 1 0 2.8z"/><path d="M7 7h.01"/>',
@@ -4205,7 +4206,7 @@ function App(){
   // 大切な情報トレイの開閉
   const[trayOpen,setTrayOpen]=useState(false);
   // ホーム「記録」層の開閉（低頻度の情報は既定で畳む）
-  const[recOpen,setRecOpen]=useState(false);const[homeMoreOpen,setHomeMoreOpen]=useState(false);const[setGroup,setSetGroup]=useState("daily");
+  const[searchOpen,setSearchOpen]=useState(false);const[familyOpen,setFamilyOpen]=useState(false);const[emgSheetOpen,setEmgSheetOpen]=useState(false);const[setGroup,setSetGroup]=useState("daily");
   // 人/ペット/わたし画面の表示セグメント（見せ方だけ：today/record/info。データは共通）
   const[personSeg,setPersonSeg]=useState(()=>{try{return localStorage.getItem("loalife-personseg")||"record";}catch(e){return"record";}});
   const[secPageIdx,setSecPageIdx]=useState(0); // 詳細ページ：左右スワイプで切り替える項目の現在位置
@@ -7442,7 +7443,7 @@ function App(){
   const addChore=(title,emoji)=>{if(chores.some(c=>c.title===title))return;const rec={id:"ch"+Date.now(),space:tab,type:"chore",title,emoji:emoji||"🧹",lastDone:null,history:[],createdAt:Date.now()};persist(members,[...items,rec]);track("task_add",{task_type:"chore"});saveItemToFs(rec).catch(()=>{});};
   // お世話ログの自由追加（テンプレ以外も自分で登録）。絵文字は内容から推定。
   const addCustomChore=()=>{const v=choreDraft.trim();if(!v){showFlash(t("toast.titleNeeded"));return;}if(chores.some(c=>c.title===v)){showFlash(t("toast.dupItem"));setChoreDraft("");return;}addChore(v,guessEmoji(v,"🧹"));setChoreDraft("");showFlash(t("toast.added"));};
-  const logChore=(id)=>{const next=items.map(x=>{if(x.id!==id)return x;const hist=[todayIso,...(x.history||[]).filter(d=>d!==todayIso)].slice(0,30);return{...x,lastDone:todayIso,lastDoneTs:Date.now(),history:hist};});persist(members,next);track("task_complete",{task_type:"chore"});const it=next.find(x=>x.id===id);if(it)saveItemToFs(it).catch(()=>{});showFlash(t("toast.saved"));};
+  const logChore=(id)=>{const next=items.map(x=>{if(x.id!==id)return x;const hist=[todayIso,...(x.history||[]).filter(d=>d!==todayIso)].slice(0,30);return{...x,lastDone:todayIso,lastDoneTs:Date.now(),log:[...(Array.isArray(x.log)?x.log:[]),Date.now()].slice(-60),history:hist};});persist(members,next);track("task_complete",{task_type:"chore"});const it=next.find(x=>x.id===id);if(it)saveItemToFs(it).catch(()=>{});showFlash(t("toast.saved"));};
   // まとめて記録：選択中の子（複数）に、日課（ご飯/お薬/散歩/トイレ）を一括でお世話ログに記録。
   const batchLog=(action,ids)=>{
     // heroのワンタップ記録は人・自分にも記録できる。まとめて記録（下のセクション）はペットIDだけを渡す。
@@ -7453,11 +7454,15 @@ function App(){
     let next=[...items];const touched=[];
     sel.forEach(sp=>{
       const idx=next.findIndex(x=>x.space===sp&&x.type==="chore"&&x.title===action.title);
-      if(idx>=0){const x=next[idx];const hist=[todayIso,...(x.history||[]).filter(d=>d!==todayIso)].slice(0,30);next[idx]={...x,lastDone:todayIso,history:hist};touched.push(next[idx]);}
-      else{const rec={id:"ch"+Date.now()+"-"+sp,space:sp,type:"chore",title:action.title,emoji:action.emoji,lastDone:todayIso,history:[todayIso],createdAt:Date.now()};next.push(rec);touched.push(rec);}
+      if(idx>=0){const x=next[idx];const hist=[todayIso,...(x.history||[]).filter(d=>d!==todayIso)].slice(0,30);next[idx]={...x,lastDone:todayIso,lastDoneTs:Date.now(),log:[...(Array.isArray(x.log)?x.log:[]),Date.now()].slice(-60),history:hist};touched.push(next[idx]);}
+      else{const rec={id:"ch"+Date.now()+"-"+sp,space:sp,type:"chore",title:action.title,emoji:action.emoji,lastDone:todayIso,lastDoneTs:Date.now(),log:[Date.now()],history:[todayIso],createdAt:Date.now()};next.push(rec);touched.push(rec);}
     });
+    const prevById={};items.forEach(x=>{prevById[x.id]=x;});
     persist(members,next);touched.forEach(it=>saveItemToFs(it).catch(()=>{}));
-    showFlash(sel.every(id=>members.some(m=>m.id===id&&m.kind==="pet"))?t("toast.batchLogged",{n:sel.length,emoji:action.emoji,title:t(action.lkey)}):t("toast.logged",{emoji:action.emoji,title:t(action.lkey)}));
+    beginActionUndo(sel.every(id=>members.some(m=>m.id===id&&m.kind==="pet"))?t("toast.batchLogged",{n:sel.length,emoji:action.emoji,title:t(action.lkey)}):t("toast.logged",{emoji:action.emoji,title:t(action.lkey)}),()=>{
+      const cur=itemsRef.current;const restored=cur.filter(x=>!touched.some(it=>it.id===x.id&&!prevById[it.id])).map(x=>{const it=touched.find(y=>y.id===x.id);return it&&prevById[it.id]?prevById[it.id]:x;});
+      persist(members,restored);touched.forEach(it=>{if(prevById[it.id])saveItemToFs(prevById[it.id]).catch(()=>{});else deleteItemFromFs(it).catch(()=>{});});
+    });
   };
   const removeChore=(id)=>{deleteItemFromFs(items.find(x=>x.id===id)).catch(()=>{});persist(members,items.filter(x=>x.id!==id));};
   // トイレ記録：おしっこ/うんちを成功・失敗で記録。うんちはブリストルスコア(1〜7)も残す。
@@ -7576,7 +7581,7 @@ function App(){
     switch(key){
       case "diary":return t("rec.diaryTitle");case "routine":return t("rec.routineTitle");
       case "chore":return curKind==="pet"?t("rec.choreTitlePet"):t("rec.choreTitleOther");
-      case "walk":return t("rec.walkTitle");case "toilet":return t("rec.toiletTitle");
+      case "batch":return t("batch.title");case "walk":return t("rec.walkTitle");case "toilet":return t("rec.toiletTitle");
       case "nursing":return t("rec.nursingTitle");case "feed":return t("rec.feedTitle");
       case "meds":return t("rec.medsTitle");case "help":return t("points.title");
       case "prep":return t("rec.prepTitle");case "list":return t("rec.listTitle");
@@ -8218,12 +8223,16 @@ function App(){
     onThisDay.slice(0,2).forEach(({item,yearsAgo})=>{
       out.push({id:`memory:${item.id}:${todayIso}`,cat:"memory",title:t("otd.titleY",{y:yearsAgo}),body:item.note||(item.title&&item.title!=="思い出"?item.title:t("ntc.memPhoto"))+(item.space?`（${nm(item.space)}）`:""),actionLabel:t("ntc.actMemory"),go:()=>{const pid=firstPhotoId(item);if(pid&&photos[pid])viewMemory(pid);else{setTab(item.space);setPersonSeg("manage");}}});
     });
+    // バックアップ促し：ホームではなくお知らせへ（記録10件以上・未書き出し/30日超・あとで30日停止）
+    if(!sampleMode&&items.length>=10){let lastExport=0,snooze=0;try{lastExport=Number(localStorage.getItem("loalife-last-export")||0);snooze=Number(localStorage.getItem("loalife-backup-snooze")||0);}catch(e){}
+      if(Date.now()>snooze&&(!lastExport||Date.now()-lastExport>30*86400000))
+        out.push({id:`todo:backup:${todayIso.slice(0,7)}`,cat:"todo",title:t("home.backupNudge"),actionLabel:t("home.backupBtn"),go:()=>{setTab("settings");setSetGroup("backup");}});}
     // 優先順位で並べ、重複IDを除き、最大8件（出しすぎない）
     const ids=new Set(),uniq=[];
     out.sort((a,b)=>NOTICE_META[a.cat].order-NOTICE_META[b.cat].order);
     for(const n of out){if(ids.has(n.id))continue;ids.add(n.id);uniq.push(n);}
     return uniq.slice(0,8);
-  },[items,members,homeData,onThisDay,weather,hasWalker,todayIso,meName,careTipState,t]);
+  },[items,members,homeData,onThisDay,weather,hasWalker,todayIso,meName,careTipState,sampleMode,t]);
   const[noticesRead,setNoticesRead]=useState(()=>{try{return new Set(JSON.parse(localStorage.getItem("loalife-notices-read")||"[]"));}catch(e){return new Set();}});
   const[noticesOpen,setNoticesOpen]=useState(false);
   const[searchQ,setSearchQ]=useState("");const[searchType,setSearchType]=useState("all");const[searchDate,setSearchDate]=useState("");
@@ -8609,6 +8618,7 @@ function App(){
                 <Icon name="users" size={16}/> {t("share.title")}
               </button>
             )}
+            <button className="yl-menu-btn" onClick={()=>setSearchOpen(true)} aria-label={t("search.title")} title={t("search.title")}><Icon name="search" size={20}/></button>
             <button className="yl-menu-btn yl-bell yl-bell-labeled" onClick={openNotices} aria-label={t("notices.title")+(unreadNoticeCount>0?" "+unreadNoticeCount:"")} title={t("notices.title")}><Icon name="bell" size={18}/><span className="yl-bell-label">{t("notices.short")}{unreadNoticeCount>0&&noticeBreakdown?"・"+noticeBreakdown:""}</span>{unreadNoticeCount>0&&<span className="yl-bell-badge">{unreadNoticeCount>9?"9+":unreadNoticeCount}</span>}</button>
             <button className="yl-menu-btn" onClick={()=>setMenuOpen(true)} aria-label={t("a11y.menu")} title={t("a11y.menu")}><Icon name="menu" size={22}/></button>
           </div>
@@ -8667,33 +8677,16 @@ function App(){
                   <span className="yl-homehero-name">{pet.name}</span>
                   {heroList.length>1&&<span className="yl-homehero-dots" aria-hidden="true">{heroList.map(m=><span key={m.id} className={"yl-homehero-dot"+(m.id===pet.id?" on":"")}/>)}</span>}
                 </button>
-                <p className="yl-homehero-date">{fmtDate(todayIso)} ・ {t("hero.quickFor",{name:pet.name})}</p>
+                <p className="yl-homehero-date">{fmtDate(todayIso)} ・ {t("hero.quickFor",{name:pet.name})}{(()=>{const n=recordStreak(items);return n>=2?" ・ "+t("streak.label",{n}):"";})()}</p>
                 <div className="yl-homehero-acts" style={{gridTemplateColumns:`repeat(${acts.length},1fr)`}}>
-                  {acts.map(a=><button key={a.title} type="button" className="yl-homehero-act" onClick={()=>batchLog(a,[pet.id])}>{t(a.lkey)}</button>)}
+                  {acts.map((a,ai)=>{const ch=items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===a.title);const logs=(ch&&Array.isArray(ch.log)?ch.log:[]).filter(ts=>iso(new Date(ts))===todayIso);const n=logs.length||(ch&&ch.lastDone===todayIso?1:0);const last=logs.length?fmtClock(Math.max(...logs)):(n&&ch&&ch.lastDoneTs?fmtClock(ch.lastDoneTs):"");const isNext=n===0&&acts.slice(0,ai).every(b=>{const c2=items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===b.title);return c2&&c2.lastDone===todayIso;});return(<button key={a.title} type="button" className={"yl-homehero-act"+(n>0?" done":"")+(isNext?" next":"")} onClick={()=>batchLog(a,[pet.id])}><span className="yl-homehero-act-label">{n>0?"✓ ":""}{t(a.lkey)}</span><span className="yl-homehero-act-sub">{n>0?t("home.todayCountTime",{n,time:last}):t("home.todayNone")}</span></button>);})}
                 </div>
+            {members.length>0&&!sampleMode&&(()=>{const heroPet=(homeSpaces.find(m=>m.id===heroSelId)||homeSpaces.find(m=>m.kind==="pet")||homeSpaces[0]);if(!heroPet)return null;const lw=items.filter(x=>x.space===heroPet.id&&x.type==="health"&&x.weight!=null).sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const lf=items.filter(x=>x.space===heroPet.id&&x.type==="feed").sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const cloneFeed=(src)=>{const rec={...src,id:"q"+Date.now(),date:todayIso,createdAt:Date.now()};delete rec.photo;delete rec.photos;delete rec.byUid;delete rec.byName;delete rec.ownerUid;delete rec.updatedAt;persist(members,[...items,rec]);saveItemToFs(rec).catch(()=>{});beginActionUndo(t("toast.saved"),()=>{persist(members,itemsRef.current.filter(x=>x.id!==rec.id));deleteItemFromFs(rec).catch(()=>{});});};const cloneWeight=(src)=>{const rec={id:"q"+Date.now(),space:src.space,type:"health",date:todayIso,createdAt:Date.now(),weight:src.weight,wunit:src.wunit||"kg"};persist(members,[...items,rec]);saveItemToFs(rec).catch(()=>{});beginActionUndo(t("toast.saved"),()=>{persist(members,itemsRef.current.filter(x=>x.id!==rec.id));deleteItemFromFs(rec).catch(()=>{});});};if(!lw&&!lf)return null;return(<div className="yl-quickrepeat"><span className="yl-quickrepeat-label">{t("quick.title")}</span>{lw&&<button type="button" className="yl-addbtn sm" onClick={()=>cloneWeight(lw)}>{t("quick.weight",{v:lw.weight,u:lw.wunit||"kg"})}</button>}{lf&&<button type="button" className="yl-addbtn sm" onClick={()=>cloneFeed(lf)}>{t("quick.feed")}</button>}<button type="button" className="yl-addbtn sm" onClick={()=>batchLog(BATCH_ACTIONS[1],[heroPet.id])}>{t("quick.med")}</button></div>);})()}
+
               </section>);})()}
             {/* 監査バッチ A6: メンバーアバターのショートカット（ホーム上部） */}
-            {homeSpaces.length>0&&(()=>{const heroList=homeSpaces.filter(m=>!m.memorial);const heroCur=(heroList.find(m=>m.id===heroSelId)||heroList.find(m=>m.kind==="pet")||heroList[0]||{}).id;return(<div className="yl-homeshortcuts" role="tablist" aria-label={t("a11y.switchFamily")}>{homeSpaces.map(sp2=>(<button key={sp2.id} type="button" role="tab" aria-selected={sp2.id===heroCur} className={"yl-homeshortcut"+(sp2.id===heroCur?" on":"")} onClick={()=>setHeroSelId(sp2.id)}>{avatarNode(sp2,"sm")}<span className="yl-homeshortcut-name">{sp2.name}</span></button>))}</div>);})()}
-{members.length>0&&(<button type="button" className="yl-homemore-btn" onClick={()=>setHomeMoreOpen(o=>!o)} aria-expanded={homeMoreOpen}><span>{homeMoreOpen?t("home.moreClose"):t("home.moreOpen")}</span><span className="yl-homemore-sub">{t("home.moreSub")}</span><span aria-hidden="true">{homeMoreOpen?"▲":"▼"}</span></button>)}
-            <div className={"yl-homemore"+(homeMoreOpen?" open":"")}>
-            {/* 監査バッチ A1: 毎日いちばん使う「まとめてお世話記録」はホーム最上部へ */}
-            {(()=>{const livePets=petMembers.filter(m=>!m.memorial);if(livePets.length===0)return null;const selIds=batchSel===null?livePets.map(m=>m.id):batchSel.filter(id=>livePets.some(m=>m.id===id));const toggle=(id)=>setBatchSel(()=>{const base=batchSel===null?livePets.map(m=>m.id):batchSel;return base.includes(id)?base.filter(x=>x!==id):[...base,id];});return(
-              <section className="yl-batch">
-                <div className="yl-batch-head"><span className="yl-batch-title">{t("batch.title")}</span><span className="yl-batch-sub">{t("batch.sub")}</span></div>
-                <div className="yl-batch-pets">{livePets.map(m=>{const on=selIds.includes(m.id);return(
-                  <button key={m.id} className={"yl-batch-pet"+(on?" on":"")} onClick={()=>toggle(m.id)}>{avatarNode(m,"xs")}<span className="yl-batch-petname">{m.name}</span>{on&&<span className="yl-batch-check">✓</span>}</button>);})}
-                </div>
-                <div className="yl-batch-acts">{BATCH_ACTIONS.filter(a=>a.title!=="散歩"||hasWalker).map(a=><button key={a.title} className="yl-batch-act" disabled={selIds.length===0} onClick={()=>batchLog(a,selIds)}><span className="yl-batch-act-emoji"><Icon name={guessIcon(a.title)} size={18}/></span>{t(a.lkey)}</button>)}</div>
-              </section>);})()}
-
-                        {/* 自分のこと未登録の間の入口。オンボーディングでスキップしても、必ずここから登録できる。
-                登録（または自分の記録を使い始める）と meUsed が立って自動で消える。 */}
-            {!sampleMode&&!meUsed&&(
-              <section className="yl-mereg">
-                <p className="yl-mereg-sub">{t("home.registerMeSub")}</p>
-                <button className="yl-quick-big" onClick={goRegisterMe}><Icon name="plus" size={18}/> {t("home.registerMe")}</button>
-              </section>
-            )}
+            {homeSpaces.length>0&&(()=>{const heroList=homeSpaces.filter(m=>!m.memorial);const heroCur=(heroList.find(m=>m.id===heroSelId)||heroList.find(m=>m.kind==="pet")||heroList[0]||{}).id;return(<div className="yl-homeshortcuts" role="tablist" aria-label={t("a11y.switchFamily")}>{homeSpaces.map(sp2=>{const lv=spaceLevel(sp2.id);const concern=spaceConcern(sp2.id);const okMsg=lv==="none"?t("home.okNoRecord"):(sp2.kind==="pet"?t("home.okPet",{name:sp2.name}):t("home.okGeneric"));return(<button key={sp2.id} type="button" role="tab" aria-selected={sp2.id===heroCur} className={"yl-homeshortcut"+(sp2.id===heroCur?" on":"")} onClick={()=>{if(sp2.id===heroCur&&!sp2.memorial){setTab(sp2.id);setMemberSel(sp2.id);setPersonSeg("record");}else setHeroSelId(sp2.id);}}>{avatarNode(sp2,"sm")}<span className="yl-homeshortcut-name">{sp2.name}</span><span className={"yl-homeshortcut-status lv-"+lv}><span className="yl-homeshortcut-dot"/>{concern||okMsg}</span></button>);})}<button type="button" className="yl-homeshortcut yl-family-chip" onClick={()=>setFamilyOpen(true)}><span className="yl-family-chip-ico"><Icon name="users" size={20}/></span><span className="yl-homeshortcut-name">{t("home.family")}</span><span className="yl-homeshortcut-status">{t("home.familyListSub")}</span></button>{!sampleMode&&!meUsed?(<button type="button" className="yl-homeshortcut yl-family-chip" onClick={goRegisterMe}><span className="yl-family-chip-ico"><Icon name="plus" size={20}/></span><span className="yl-homeshortcut-name">{t("home.registerMe")}</span><span className="yl-homeshortcut-status">{t("home.registerMeSub")}</span></button>):(<button type="button" className="yl-homeshortcut yl-family-chip" onClick={()=>setAdding(true)} aria-label={t("a11y.addFamily")}><span className="yl-family-chip-ico"><Icon name="plus" size={20}/></span><span className="yl-homeshortcut-name">{t("member.addFamily")}</span></button>)}</div>);})()}
+            {!isOnline&&members.length>0&&(<div className="yl-notif-banner slim"><span>{t("offline.now")}</span></div>)}
             {/* 世帯所属中に共有データが読み込めていない時は、無言にせず案内＋再試行を出す */}
             {inHousehold&&fsSubError&&members.length>0&&(
               <div className="yl-notif-banner">
@@ -8730,68 +8723,87 @@ function App(){
                 <button className="yl-quick-big" onClick={()=>setAdding(true)}><Icon name="plus" size={18}/> {t("home.registerCta")}</button>
               </section>
             )}
-            {members.length>0&&(
-              <section className="yl-ai">
-                <p className="yl-ai-greet"><Icon name={new Date().getHours()<11?"sun":new Date().getHours()<18?"sun":"moon"} size={18}/> {aiSummary.greet}{aiSummary.name?((lang==="ja"?"、":lang==="zh"?"，":", ")+aiSummary.name):""}</p>
-                {aiSummary.lines.map((l,i)=><p key={i} className="yl-ai-line">{l}</p>)}
+            {!sampleMode&&!meUsed&&members.length===0&&(
+              <section className="yl-mereg">
+                <p className="yl-mereg-sub">{t("home.registerMeSub")}</p>
+                <button className="yl-quick-big" onClick={goRegisterMe}><Icon name="plus" size={18}/> {t("home.registerMe")}</button>
               </section>
             )}
-            {members.length>0&&<StreakChip items={items} lang={lang}/>}
-            {members.length>0&&!sampleMode&&(()=>{const yIso=plusDays(-1);const cnt=(d,type)=>items.filter(x=>x.type===type&&(x.date||(x.start?iso(new Date(x.start)):""))===d).length;const todayMeal=cnt(todayIso,"feed"),todayWalk=cnt(todayIso,"walk"),yMeal=cnt(yIso,"feed"),yWalk=cnt(yIso,"walk");const todayAny=items.some(x=>(x.date||(x.start?iso(new Date(x.start)):""))===todayIso);const heroPet=(homeSpaces.find(m=>m.id===heroSelId)||homeSpaces.find(m=>m.kind==="pet")||homeSpaces[0]);let lastExport=0,snooze=0;try{lastExport=Number(localStorage.getItem("loalife-last-export")||0);snooze=Number(localStorage.getItem("loalife-backup-snooze")||0);}catch(e){}const showBackup=items.length>=10&&Date.now()>snooze&&(!lastExport||Date.now()-lastExport>30*86400000);return(<>
-              {!todayAny?(<section className="yl-nextone"><p className="yl-nextone-text">{t("home.emptyNext")}</p>{heroPet&&<button type="button" className="yl-addbtn" onClick={()=>batchLog(BATCH_ACTIONS[0],[heroPet.id])}>{t("home.emptyNextBtn")}</button>}</section>)
-              :(<section className="yl-vsy"><p className="yl-vsy-title">{t("home.vsYesterday")}</p><p className="yl-vsy-line">{t("home.todayCount",{todayMeal,todayWalk})}</p><p className="yl-vsy-line sub">{t("home.yesterdayCount",{yMeal,yWalk})}</p></section>)}
-              {showBackup&&(<section className="yl-backupnudge"><p className="yl-backupnudge-text">{t("home.backupNudge")}</p><div className="yl-backupnudge-btns"><button type="button" className="yl-addbtn sm" onClick={exportData}>{t("home.backupBtn")}</button><button type="button" className="yl-btn-ghost sm" onClick={()=>{try{localStorage.setItem("loalife-backup-snooze",String(Date.now()+30*86400000));}catch(e){}setTipClosedDay(todayIso);}}>{t("home.backupLater")}</button></div></section>)}
-            </>);})()}
-            
-            {/* お願い系バナーは挨拶の下に、同時に1枚だけ（通知を優先） */}
-            {members.length>0&&(()=>{const showNotif=showNotifBanner&&(hasReminders||members.some(m=>m.birthday));if(showNotif)return(
-              <div className="yl-notif-banner">
-                <span>{t("notif.bannerText")}</span>
-                <button className="yl-notif-allow" onClick={handleNotifRequest}>{t("notif.allowShort")}</button>
-              </div>
-            );if(a2hsHint)return(
-              <div className="yl-notif-banner">
-                <span>{t("home.a2hsText")}</span>
-                <button className="yl-notif-allow" onClick={()=>{setA2hsHint(false);try{localStorage.setItem("loalife-a2hs-snooze",String(Date.now()+3*86400000));}catch(e){}}}>{t("home.later")}</button>
-              </div>
-            );return null;})()}
-
-            {!isOnline&&members.length>0&&(<div className="yl-notif-banner"><span>{t("offline.now")}</span></div>)}
-            {members.length>0&&!sampleMode&&(()=>{const heroPet=(homeSpaces.find(m=>m.id===heroSelId)||homeSpaces.find(m=>m.kind==="pet")||homeSpaces[0]);if(!heroPet)return null;const lw=items.filter(x=>x.space===heroPet.id&&x.type==="health"&&x.weight!=null).sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const lf=items.filter(x=>x.space===heroPet.id&&x.type==="feed").sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const cloneFeed=(src)=>{const rec={...src,id:"q"+Date.now(),date:todayIso,createdAt:Date.now()};delete rec.photo;delete rec.photos;delete rec.byUid;delete rec.byName;delete rec.ownerUid;delete rec.updatedAt;persist(members,[...items,rec]);saveItemToFs(rec).catch(()=>{});showFlash(t("toast.saved"));};const cloneWeight=(src)=>{const rec={id:"q"+Date.now(),space:src.space,type:"health",date:todayIso,createdAt:Date.now(),weight:src.weight,wunit:src.wunit||"kg"};persist(members,[...items,rec]);saveItemToFs(rec).catch(()=>{});showFlash(t("toast.saved"));};if(!lw&&!lf)return null;return(<section className="yl-quickrepeat"><p className="yl-vsy-title">{t("quick.title")}・{heroPet.name}</p><div className="yl-backupnudge-btns">{lw&&<button type="button" className="yl-addbtn sm" onClick={()=>cloneWeight(lw)}>{t("quick.weight",{v:lw.weight,u:lw.wunit||"kg"})}</button>}{lf&&<button type="button" className="yl-addbtn sm" onClick={()=>cloneFeed(lf)}>{t("quick.feed")}</button>}<button type="button" className="yl-addbtn sm" onClick={()=>batchLog(BATCH_ACTIONS[1],[heroPet.id])}>{t("quick.med")}</button></div></section>);})()}
-            {members.length>0&&(<section className="yl-search"><p className="yl-vsy-title">{t("search.title")}</p><div className="yl-search-row"><IMEInput className="yl-input sm" value={searchQ} onChange={setSearchQ} placeholder={t("search.ph")}/><select className="yl-input sm" value={searchType} onChange={e=>setSearchType(e.target.value)} aria-label={t("search.title")}><option value="all">{t("search.all")}</option>{["feed","walk","health","diary","care","toilet","expense","memory"].map(tp=><option key={tp} value={tp}>{t("rectype."+tp)||tp}</option>)}</select><input type="date" className="yl-input sm" value={searchDate} onChange={e=>setSearchDate(e.target.value)} aria-label={t("search.title")}/></div>{(searchQ||searchType!=="all"||searchDate)&&(()=>{const q=searchQ.trim().toLowerCase();const res=items.filter(x=>{if(searchType!=="all"&&x.type!==searchType)return false;const d=x.date||x.dueDate||(x.start?iso(new Date(x.start)):"");if(searchDate&&d!==searchDate)return false;if(q&&!JSON.stringify([x.title,x.note,x.foodName]).toLowerCase().includes(q))return false;return true;}).sort((x,y)=>((y.date||y.dueDate||"").localeCompare(x.date||x.dueDate||""))).slice(0,20);return res.length?(<ul className="yl-search-list">{res.map(x=>(<li key={x.id}><button type="button" className="yl-search-item" onClick={()=>{setTab(x.space);setMemberSel(x.space);setPersonSeg("record");}}><span>{x.date||x.dueDate||""}</span><span>{nameOf(x.space)}</span><span>{x.title||x.foodName||x.type}</span></button></li>))}</ul>):<p className="yl-set-desc">{t("search.none")}</p>;})()}</section>)}
-            {/* 監査バッチ A7: ケア提案はモーダルではなくホームの小さなカードに（1日1件まで）。
-                データ由来の通知(insight)を優先し、無ければケアヒント。季節ものは正直にラベルを出す。 */}
-            {members.length>0&&tipClosedDay!==todayIso&&(()=>{const dataN=notices.find(n=>n.cat==="insight");const tipN=notices.find(n=>n.cat==="tip");const n=dataN||tipN;if(!n)return null;const isTip=!dataN&&!!tipN;return(
-              <section className="yl-tipcard">
-                <div className="yl-tipcard-head"><span className="yl-tipcard-label">{isTip&&n.seasonal?t("home.tipSeasonal"):t("notices.title")}</span><button className="yl-tipcard-x" onClick={()=>{setTipClosedDay(todayIso);try{localStorage.setItem("loalife-tip-closed",todayIso);}catch(e){}}} aria-label={t("home.tipClose")}>×</button></div>
-                <p className="yl-tipcard-title">{n.title}</p>
-                {n.body&&<p className="yl-tipcard-body">{n.body}</p>}
-                <div className="yl-tipcard-acts">
-                  {n.go&&<button className="yl-addbtn sm" onClick={n.go}>{n.actionLabel||t("diary.saveBtn")}</button>}
-                  {isTip&&n.careTipId&&<button className="yl-btn-ghost sm" onClick={()=>dismissCareTip(n.careTipId)}>{t("home.tipDismiss")}</button>}
-                </div>
-              </section>);})()}
-
-            {/* 家族一覧：ホームの主役。タップでその子のページへ（メンバー中心ナビの入口） */}
-            {homeSpaces.length>0&&<section className="yl-fammain">
-              <h2 className="yl-sec-title">{t("home.family")}</h2>
-              <div className="yl-statusgrid">{homeSpaces.map(s=>{
-                const lv=spaceLevel(s.id);const meta=LEVEL_META[lv];const concern=spaceConcern(s.id);
-                const okMsg=lv==="none"?t("home.okNoRecord"):(s.kind==="pet"?t("home.okPet",{name:s.name}):t("home.okGeneric"));
-                return(
-                  <button key={s.id} className={"yl-statuscard lv-"+lv} onClick={()=>{setTab(s.id);setMemberSel(s.id);setPersonSeg("record");}}>
-                    <span className="yl-status-emoji">{avatarNode(s,"md")}</span>
-                    <span className="yl-status-body">
-                      <span className="yl-status-name">{s.name}</span>
-                      <span className={"yl-status-line lv-"+lv}>{concern||okMsg}</span>
+            {members.length>0&&(
+              <button type="button" className="yl-emgbtn" onClick={()=>setEmgSheetOpen(true)}>
+                <Icon name="alert" size={17}/><span className="yl-emgbtn-main">{t("home.emergencyBtn")}</span><span className="yl-emgbtn-sub">{t("home.emergencySub")}</span><span aria-hidden="true">›</span>
+              </button>
+            )}
+          </div>
+        ):tab==="cal"?(
+          <div className="yl-cal">
+            <div className="yl-cal-filter">
+              <button className={"yl-cal-fchip"+(calFilter==="all"?" on":"")} onClick={()=>setCalFilter("all")}><Icon name="users" size={14}/> {t("common.all")}</button>
+              {spaces.map(s=><button key={s.id} className={"yl-cal-fchip"+(calFilter===s.id?" on":"")} onClick={()=>{setCalFilter(s.id);setMemberSel(s.id);}}><span className="yl-cal-fdot" style={{background:colorOf(s.id)}}/>{s.name}</button>)}
+            </div>
+            <div className="yl-cal-head">
+              <button className="yl-cal-nav" onClick={()=>moveMonth(-1)} aria-label={t("a11y.prevMonth")}>‹</button>
+              <span className="yl-cal-month">{monthLabel}</span>
+              <button className="yl-cal-nav" onClick={()=>moveMonth(1)} aria-label={t("a11y.nextMonth")}>›</button>
+            </div>
+            <div className="yl-cal-dow">{weekdaysShort.map((w,i)=><span key={i} className={"yl-cal-dowc"+(i===0?" sun":i===6?" sat":"")}>{w}</span>)}</div>
+            <div className="yl-cal-grid">
+              {calGrid.map((c,i)=>c?(
+                <button key={c.iso} className={"yl-cal-cell"+(c.iso===todayIso?" today":"")+(c.iso===calDay?" sel":"")} onClick={()=>{setCalDay(c.iso===calDay?null:c.iso);setCalRecOpen({});}}>
+                  <span className={"yl-cal-dnum"+(dowOf(c.iso)===0?" sun":dowOf(c.iso)===6?" sat":"")}>{c.d}</span>
+                  {c.bars&&c.bars.length>0&&(
+                    <span className="yl-cal-bars">
+                      {c.bars.map(b=><span key={b.key} className="yl-cal-bar" style={{background:b.color}}>{b.label}</span>)}
                     </span>
-                    {(()=>{const sup=lowSupplies.filter(o=>o.item.space===s.id);const stockLv=sup.some(o=>o.st.tone==="out")?"alert":sup.some(o=>o.st.tone==="low")?"warn":null;const hlv=spaceHealthLevel(s.id);return(<>{stockLv&&<span className={"yl-level-badge lv-"+stockLv} title={t("home.restock")}>📦</span>}<span className={"yl-level-badge lv-"+hlv}>{t("level."+hlv)}</span></>);})()}
-                    <span className="yl-status-go" aria-hidden="true">›</span>
-                  </button>
-                );
-              })}</div>
-            </section>}
-
+                  )}
+                  {c.count>0&&(()=>{const shown=c.count<=4?c.count:3;return(
+                    <span className="yl-cal-dots">
+                      {c.dots.slice(0,shown).map((col,ci)=><span key={ci} className="yl-cal-dot" style={{background:col}}/>)}
+                      {c.count>shown&&<span className="yl-cal-more">+{c.count-shown}</span>}
+                    </span>
+                  );})()}
+                </button>
+              ):<span key={"e"+i} className="yl-cal-cell empty"/>)}
+            </div>
+            {calDay&&(
+              <section className="yl-cal-day">
+                <div className="yl-cal-day-head">
+                  <h3 className="yl-cal-day-title">{t("cal.dayTitle",{md:(lang==="ja"?fmtMonthDay(calDay):fmtDateLoc(calDay,lang)),wd:weekdaysShort[dowOf(calDay)]})}</h3>
+                  <button className="yl-cal-add" onClick={()=>openLifeNew(calDay,calFilter==="all"?"me":calFilter)}>{t("cal.addRecord")}</button>
+                </div>
+                {dayTimeline.length===0?(
+                  <p className="yl-routine-empty" style={{padding:"8px 0 4px"}}>{t("cal.noRecords")}</p>
+                ):(
+                  <>
+                    {dayPlans.length>0&&(
+                      <ul className="yl-tlday">
+                        {dayPlans.map((e,idx)=>e.anniv?(
+                          <li key={"a"+idx} className="yl-tlday-item anniv">
+                            <span className="yl-tlday-time"><Icon name="gift" size={15}/></span>
+                            <span className="yl-tlday-emoji"><Icon name={guessIcon(e.anniv.label,"cake")} size={17}/></span>
+                            <span className="yl-tlday-body"><span className="yl-tlday-text">{e.anniv.label}</span></span>
+                          </li>
+                        ):renderCalItemLi(e))}
+                      </ul>
+                    )}
+                    {dayRecGroups.map(g=>(
+                      <div key={g.space} className="yl-cal-recgroup">
+                        <button type="button" className="yl-cal-recsum" onClick={()=>setCalRecOpen(o=>({...o,[g.space]:!o[g.space]}))} aria-expanded={!!calRecOpen[g.space]}>
+                          <span className="yl-cal-fdot" style={{background:colorOf(g.space)}}/>
+                          <span className="yl-cal-recsum-text">{t("cal.recordsSummary",{name:nameOf(g.space),n:g.entries.length})}</span>
+                          <span className="yl-cal-recsum-arrow">{calRecOpen[g.space]?"▲":"▼"}</span>
+                        </button>
+                        {calRecOpen[g.space]&&(
+                          <ul className="yl-tlday">
+                            {g.entries.map((e,idx)=>e.chore?renderCalChoreLi(e,idx):renderCalItemLi(e))}
+                          </ul>
+                        )}
+                      </div>
+                    ))}
+                  </>
+                )}
+              </section>
+            )}
             {/* ━━ 第1層「今日」：3秒で今日やることが分かる場 ━━ */}
             {(()=>{const todayClear=homeData.todos.length===0&&homeData.bombs.length===0;return(
             <div className="yl-layer">
@@ -8916,128 +8928,6 @@ function App(){
               );})()}
             </div>
             );})()}
-
-            {/* 家族の記録フィード：共有メンバーの直近の記録を「誰が・どの子に・何を」で横断表示。
-                お知らせ（notices＝これからの予定・気づき）とは別物で、こちらは「済んだこと」の流れ。
-                行タップでその子の該当セグメントへ（ログ系=毎日／ケア・予定の完了=管理）。 */}
-            {famFeed.length>0&&(
-              <section className="yl-famfeed">
-                <h2 className="yl-sec-title"><Icon name="users" size={16}/> {t("fam.title")}</h2>
-                {famFeedGroups.map(g=>(
-                  <div key={g.date} className="yl-famfeed-day">
-                    <p className="yl-famfeed-date">{g.date===todayIso?t("fam.today"):g.date===yesterdayIso?t("fam.yesterday"):fmtDate(g.date)}</p>
-                    <ul className="yl-famfeed-list">
-                      {g.rows.map(row=>{const sp=spaces.find(x=>x.id===row.space);const latest=row.entries[0];return(
-                        <li key={row.space}>
-                          <button className="yl-famfeed-row" onClick={()=>{setTab(row.space);setPersonSeg(latest.seg);}}>
-                            {sp?avatarNode(sp,"xs"):<span className="yl-famfeed-emoji">👤</span>}
-                            <span className="yl-famfeed-main">
-                              <span className="yl-famfeed-act">{sp?sp.name:""} ・ {famActLabel(latest)}{row.entries.length>1?" ・ "+t("home.feedCount",{n:row.entries.length}):""}</span>
-                              {inHousehold&&<span className="yl-famfeed-by">{t("fam.by",{name:recorderNameOf(latest)})}{latest.hasTime?` ・ ${fmtClock(latest.ts)}`:""}</span>}
-                            </span>
-                          </button>
-                        </li>
-                      );})}
-                    </ul>
-                  </div>
-                ))}
-              </section>
-            )}
-
-            {/* 年間ふりかえり（LOALIFE Wrapped）への誘導：十分に記録がたまったら、そっと。 */}
-            {members.length>0&&wrappedThisYear.records>=8&&(
-              <button className="yl-wrapcta" onClick={openWrapped}>
-                <span className="yl-wrapcta-ico">✨</span>
-                <span className="yl-wrapcta-body">
-                  <span className="yl-wrapcta-title">{t("wrap.ctaTitle",{y:new Date().getFullYear()})}</span>
-                  <span className="yl-wrapcta-sub">{t("wrap.ctaSub",{records:wrappedThisYear.records,photos:wrappedThisYear.photos})}</span>
-                </span>
-                <span className="yl-wrapcta-go" aria-hidden="true">›</span>
-              </button>
-            )}
-
-            {members.length>0&&wrappedThisMonth.records>=5&&(
-              <button className="yl-wrapcta monthly" onClick={()=>{setWrappedStory(false);setWrappedYear(null);setWrappedMonth({y:new Date().getFullYear(),m:new Date().getMonth()+1});}}>
-                <span className="yl-wrapcta-ico">🗓</span>
-                <span className="yl-wrapcta-body">
-                  <span className="yl-wrapcta-title">{t("wrapm.ctaTitle",{month:(()=>{try{return new Intl.DateTimeFormat(LOCALES[lang]||"ja-JP",{month:"long"}).format(new Date(2001,new Date().getMonth(),1));}catch(e){return String(new Date().getMonth()+1);}})()})}</span>
-                  <span className="yl-wrapcta-sub">{t("wrapm.ctaSub",{records:wrappedThisMonth.records,photos:wrappedThisMonth.photos})}</span>
-                </span>
-                <span className="yl-wrapcta-go" aria-hidden="true">›</span>
-              </button>
-            )}
-
-            {/* 天気・お散歩カードは犬がいる時(hasWalker)だけ表示。犬なしユーザーの主役にしない */}
-            {hasWalker&&(weatherLoc?(<>
-              {/* 地点切り替え：現在地／登録した場所を横並びで。タップでその地点の天気に切り替える。 */}
-              <div className="yl-wxchips">
-                {weatherLocs.map(l=>(
-                  <button key={l.id} className={"yl-wxchip"+(l.id===weatherLoc.id?" on":"")} onClick={()=>selectPlace(l.id)}><Icon name="pin" size={11}/><span className="yl-wxchip-name">{locDisplayName(l)}</span></button>
-                ))}
-                {weatherLocs.length<LOC_MAX&&<button className="yl-wxchip add" onClick={()=>setWxAddOpen(true)}><Icon name="plus" size={12}/> {t("set.addLocation")}</button>}
-              </div>
-              {(()=>{const wi=hasWalker?walkIndex(weather):null;const wa=hasWalker?walkAdvice(weather):null;const wt=hasWalker&&weather&&!weather.error&&weather.hours?walkTimeline(weather.hours):null;const tmr=weather&&!weather.error?weather.tomorrow:null;const wtT=hasWalker&&tmr&&tmr.hours?walkTimeline(tmr.hours):null;const wc=weather&&!weather.error&&weather.code!=null?weatherCodeMeta(weather.code):null;const jmaHi=(jmaWarn&&jmaWarn.warnings.length)?jmaWarn.warnings[0].level:0;const cardLv=jmaHi>=2?"danger":(wa&&wa.level==="danger")?"danger":(wi?wi.level:null);return(
-              <div className={"yl-weather"+(cardLv?" lv-"+cardLv:"")}>
-                {weather&&weather.error?(<>
-                  <div className="yl-wx-top"><span className="yl-wx-loc"><Icon name="pin" size={13}/> {locDisplayName(weatherLoc)}</span><button className="yl-weather-refresh" onClick={()=>fetchWeather(weatherLoc)} aria-label={t("wx.refresh")}>↻</button></div>
-                  <span className="yl-weather-err">{t("wx.errGet")} <button className="yl-weather-refresh" onClick={()=>fetchWeather(weatherLoc)}>{t("wx.retry")}</button></span>
-                </>):weather?(()=>{const advShort=(jmaHi>=2)?t("wx.jmaActive",{name:jmaLabel(jmaWarn.warnings[0])}):wi?(wi.level==="danger"?t("walk.advShort.danger"):wi.level==="warn"?t("walk.advShort.warn"):t("walk.advShort.ok")):null;return(<>
-                  <div className="yl-wx-top"><span className="yl-wx-loc"><Icon name="pin" size={13}/> {locDisplayName(weatherLoc)}</span><button className="yl-weather-refresh" onClick={()=>fetchWeather(weatherLoc)} aria-label={t("wx.refresh")} disabled={weatherLoading}>↻</button></div>
-                  {jmaWarn&&jmaWarn.warnings.length>0&&(
-                    <div className="yl-jma">
-                      <span className="yl-jma-head"><Icon name="alert" size={12}/> {t("wx.jma")}・{jmaWarn.area}</span>
-                      <span className="yl-jma-chips">{jmaWarn.warnings.filter(w=>["02","05","13","14","15","32","35"].includes(w.code)).slice(0,5).map(w=><span key={w.code} className={"yl-jma-chip lv"+w.level}>{jmaLabel(w)}</span>)}</span>
-                    </div>
-                  )}
-                  <div className="yl-wx-hero">
-                    <span className="yl-wx-temp">{Math.round(weather.temp)}°</span>
-                    <div className="yl-wx-heroright">
-                      {wc&&<span className="yl-wx-cond">{wc.label}</span>}
-                      {wi&&<span className={"yl-wx-index lv-"+wi.level}><Icon name="paw" size={13}/> {t("walk.indexShort")} {wi.score}</span>}
-                    </div>
-                  </div>
-                  <p className="yl-wx-advice">{advShort||t("wx.feelsHumid",{f:weather.apparent!=null?Math.round(weather.apparent):Math.round(weather.temp),h:Math.round(weather.humidity)})}</p>
-                  {(()=>{const tw=items.filter(x=>x.type==="walk"&&x.date===todayIso);if(tw.length>0){const dist=tw.reduce((a,x)=>a+(x.distanceM||0),0);return(<p className="yl-wx-walked">🚶 {t("walk.todayLine",{n:tw.length,dist:dist>0?" ・ "+fmtDist(dist):""})}</p>);}return(<button className="yl-wx-gowalk" onClick={openWalkPick}>🚶 {t("walk.goBtn")}</button>);})()}
-                  <button className="yl-wx-more" onClick={()=>setWxDetail(o=>!o)}>{wxDetail?t("wx.less"):t("wx.more")} <Icon name="chevron" size={13} className={wxDetail?"yl-rot90":""}/></button>
-                  {wxDetail&&(<div className="yl-wx-detail">
-                    <div className="yl-weather-vals">
-                      {weather.apparent!=null&&<span className="yl-weather-feels">{t("wx.feels")} {Math.round(weather.apparent)}℃</span>}
-                      {(weather.hi!=null||weather.lo!=null)&&<span className="yl-weather-hilo">{weather.hi!=null?`↑${Math.round(weather.hi)}°`:""}{weather.lo!=null?` ↓${Math.round(weather.lo)}°`:""}</span>}
-                      <span className="yl-weather-hum"><Icon name="droplet" size={13}/> {Math.round(weather.humidity)}%</span>
-                      {weather.wind!=null&&<span className="yl-weather-wind"><Icon name="wind" size={13}/> {Math.round(weather.wind)}m/s</span>}
-                      {weather.uv!=null&&<span className="yl-weather-uv"><Icon name="sun" size={13}/> UV {Math.round(weather.uv)}</span>}
-                      {hasWalker&&weather.roadTemp!=null&&<span className="yl-weather-road"><Icon name="paw" size={13}/> {t("wx.road")} {Math.round(weather.roadTemp)}℃</span>}
-                    </div>
-                    {weather.time&&<span className="yl-weather-time">{t("wx.nowObs",{time:weather.time.slice(11,16)})}</span>}
-                    {wi&&(<div className="yl-walk">
-                      {wa&&wa.level==="danger"&&<span className="yl-walk-danger"><Icon name="alert" size={13}/> {wa.msg}{weather.roadTemp!=null?t("walk.roadApprox",{t:Math.round(weather.roadTemp)}):""}</span>}
-                      {wi.factors.length>0&&(
-                        <div className="yl-walk-bd">
-                          <span className="yl-walk-bd-label">{t("walk.breakdown")}</span>
-                          <ul className="yl-walk-bd-list">{wi.factors.map(f=><li key={f.key} className="yl-walk-bd-item"><span className="yl-walk-bd-name"><Icon name={f.icon} size={13}/> {f.label}</span><span className="yl-walk-bd-bar"><span className="yl-walk-bd-fill" style={{width:Math.min(100,f.penalty)+"%"}}/></span><span className="yl-walk-bd-pen">−{f.penalty}</span></li>)}</ul>
-                        </div>
-                      )}
-                      {(wt||wtT)&&(<div className="yl-walktime">
-                        <div className="yl-walktime-head">
-                          <span className="yl-walktime-title"><Icon name="paw" size={15}/> {t("walk.whenTitle")}</span>
-                          {wtT&&<span className="yl-walkday-toggle"><button className={"yl-walkday-btn"+(walkDay==="today"?" on":"")} onClick={()=>setWalkDay("today")}>{t("wx.today")}</button><button className={"yl-walkday-btn"+(walkDay==="tomorrow"?" on":"")} onClick={()=>setWalkDay("tomorrow")}>{t("wx.tomorrow")}</button></span>}
-                        </div>
-                        {(()=>{const isT=walkDay==="tomorrow"&&wtT;const active=isT?wtT:wt;if(!active)return<p className="yl-walktime-empty">{t("walk.tmrNA")}</p>;const tc=isT&&tmr&&tmr.code!=null?weatherCodeMeta(tmr.code):null;return(<>
-                          {isT&&tmr&&<div className="yl-walk-tmrwx">{tc&&<span className="yl-walk-tmrcond">{tc.label}</span>}{(tmr.hi!=null||tmr.lo!=null)&&<span className="yl-walk-tmrhilo">{tmr.hi!=null?`↑${Math.round(tmr.hi)}°`:""}{tmr.lo!=null?` ↓${Math.round(tmr.lo)}°`:""}</span>}{tmr.uv!=null&&<span className="yl-walk-tmruv"><Icon name="sun" size={12}/> UV {Math.round(tmr.uv)}</span>}</div>}
-                          {active.best?<span className="yl-walktime-badge"><Icon name="sun" size={12}/> {(active.best.from===active.best.to?t("walk.timeAround",{h:active.best.from}):t("walk.timeRange",{from:active.best.from,to:active.best.to}))+t("walk.bestSuffix")}</span>:<span className="yl-walktime-badge none">{isT?t("walk.stayInTomorrow"):t("walk.stayInToday")}</span>}
-                          <div className="yl-walktime-bar">{active.segs.map(s=><span key={s.h} className={"yl-wt-seg lv-"+s.level} title={t("walk.hourTitle",{h:s.h})}/>)}</div>
-                          <div className="yl-walktime-axis"><span>{t("walk.axisMorning")}</span><span>{t("walk.axis9")}</span><span>{t("walk.axisNoon")}</span><span>{t("walk.axis17")}</span><span>{t("walk.axisNight")}</span></div>
-                          <div className="yl-walktime-legend"><span className="yl-wt-lg"><span className="yl-wt-dot good"/> {t("walk.legGood")}</span><span className="yl-wt-lg"><span className="yl-wt-dot caution"/> {t("walk.legMid")}</span><span className="yl-wt-lg"><span className="yl-wt-dot avoid"/> {t("walk.legAvoid")}</span></div>
-                        </>);})()}
-                      </div>)}
-                    </div>)}
-                  </div>)}
-                </>);})():(<><div className="yl-wx-top"><span className="yl-wx-loc"><Icon name="pin" size={13}/> {locDisplayName(weatherLoc)}</span></div><span className="yl-weather-load">{weatherLoading?t("wx.loading"):"—"}</span></>)}
-              </div>
-            );})()}</>):(
-              <button className="yl-weather-setup" onClick={()=>setWxAddOpen(true)}><Icon name="thermometer" size={16}/> {t("wx.setupCta")}</button>
-            ))}
-
             {/* ━━ 第2層「コンディション」：習慣と思い出の軽チェック ━━ */}
             <div className="yl-layer">
               {allRoutines.length>0&&(
@@ -9050,128 +8940,6 @@ function App(){
               
             </div>
 
-            {/* 監査バッチ A2: 今日の一句は小さく下の方へ。その日だけ閉じられる */}
-            {members.length>0&&poemClosedDay!==todayIso&&(<div className="yl-poemwrap"><DailyPoemCard items={items} members={members} lang={lang} todayIso={todayIso} resolveName={(sp)=>sp==="me"?(meName||t("otd.me")):(nameOf(sp)||"")}/><button className="yl-poem-close" onClick={()=>{setPoemClosedDay(todayIso);try{localStorage.setItem("loalife-poem-closed",todayIso);}catch(e){}}} aria-label={t("home.tipClose")}>×</button></div>)}
-            {/* ━━ 第3層「記録」：低頻度。既定で畳んで安心の場を守る ━━ */}
-            <div className="yl-layer">
-              <button className="yl-layer-toggle" onClick={()=>setRecOpen(o=>!o)}>
-                <span className="yl-layer-label rec">{t("daily.recordLayer")}</span>
-                {restockList.length>0&&<span className="yl-layer-badge">{t("daily.restockBadge",{n:restockList.length})}</span>}
-                <span className="yl-layer-arrow">{recOpen?"▲":"▼"}</span>
-              </button>
-              {recOpen&&(
-                <div className="yl-layer-body">
-                  {homeExpense.total>0&&(
-                    <section className="yl-hexp">
-                      <div className="yl-hexp-top"><span className="yl-hexp-label">{t("daily.monthExpense")}</span><span className="yl-hexp-total">{fmtYen(homeExpense.total)}</span></div>
-                      {homeExpense.rows.length>1&&(
-                        <ul className="yl-hexp-rows">
-                          {homeExpense.rows.slice(0,4).map(r=>(
-                            <li key={r.space}><button className="yl-hexp-row" onClick={()=>{setTab(r.space);setPersonSeg("manage");}}>
-                              <span className="yl-hexp-name">{r.name}{r.spike&&<span className="yl-hexp-spike"><Icon name="alert" size={12}/> {t("daily.vsLastUp")}</span>}</span>
-                              <span className="yl-hexp-amt">{fmtYen(r.amount)}</span>
-                            </button></li>
-                          ))}
-                        </ul>
-                      )}
-                    </section>
-                  )}
-                  {restockList.length>0&&(
-                    <section className="yl-supply">
-                      <h2 className="yl-sec-title">{t("home.restock")}</h2>
-                      <ul className="yl-supply-list">
-                        {restockList.map(r=>(
-                          <li key={r.kind+":"+r.id} className={"yl-supply-item "+r.tone}>
-                            <button className="yl-supply-main" onClick={()=>{setTab(r.item.space);setPersonSeg("manage");}}>
-                              <span className="yl-supply-emoji"><Icon name={r.kind==="care"?"pill":guessIcon(r.item.title,"package")} size={18}/></span>
-                              <span className="yl-supply-info">
-                                <span className="yl-supply-name">{r.item.title}<span className="yl-supply-who">{(lang==="ja"?" ・":" · ")+nameOf(r.item.space)}</span></span>
-                                <span className={"yl-supply-line "+r.tone}>{r.line}</span>
-                              </span>
-                            </button>
-                            {r.kind==="supply"?<button className="yl-supply-bought" onClick={()=>markBought(r.item.id)}>{t("supply.bought")}</button>:<button className="yl-supply-bought" onClick={()=>{setTab(r.item.space);setPersonSeg("manage");}}>{t("supply.check")}</button>}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                  <section className="yl-summary"><h2 className="yl-sec-title light">{t("home.recap")}</h2><div className="yl-summary-row"><div className="yl-stat"><span className="yl-stat-n">{weekDone}</span><span className="yl-stat-l">{t("home.statWeekCare")}</span></div><div className="yl-stat"><span className="yl-stat-n">{allRoutines.length>0?`${routineDoneToday}/${allRoutines.length}`:"—"}</span><span className="yl-stat-l">{t("home.statTodayRoutine")}</span></div></div></section>
-                  {homeExpense.total===0&&restockList.length===0&&<p className="yl-routine-empty" style={{padding:"4px 0"}}>{t("daily.noRecYet")}</p>}
-                </div>
-              )}
-            </div>
-            <button className="yl-reset" onClick={()=>setConfirmReset(true)}>⟳ {t("daily.reset")}</button>
-            </div>
-          </div>
-        ):tab==="cal"?(
-          <div className="yl-cal">
-            <div className="yl-cal-filter">
-              <button className={"yl-cal-fchip"+(calFilter==="all"?" on":"")} onClick={()=>setCalFilter("all")}><Icon name="users" size={14}/> {t("common.all")}</button>
-              {spaces.map(s=><button key={s.id} className={"yl-cal-fchip"+(calFilter===s.id?" on":"")} onClick={()=>{setCalFilter(s.id);setMemberSel(s.id);}}><span className="yl-cal-fdot" style={{background:colorOf(s.id)}}/>{s.name}</button>)}
-            </div>
-            <div className="yl-cal-head">
-              <button className="yl-cal-nav" onClick={()=>moveMonth(-1)} aria-label={t("a11y.prevMonth")}>‹</button>
-              <span className="yl-cal-month">{monthLabel}</span>
-              <button className="yl-cal-nav" onClick={()=>moveMonth(1)} aria-label={t("a11y.nextMonth")}>›</button>
-            </div>
-            <div className="yl-cal-dow">{weekdaysShort.map((w,i)=><span key={i} className={"yl-cal-dowc"+(i===0?" sun":i===6?" sat":"")}>{w}</span>)}</div>
-            <div className="yl-cal-grid">
-              {calGrid.map((c,i)=>c?(
-                <button key={c.iso} className={"yl-cal-cell"+(c.iso===todayIso?" today":"")+(c.iso===calDay?" sel":"")} onClick={()=>{setCalDay(c.iso===calDay?null:c.iso);setCalRecOpen({});}}>
-                  <span className={"yl-cal-dnum"+(dowOf(c.iso)===0?" sun":dowOf(c.iso)===6?" sat":"")}>{c.d}</span>
-                  {c.bars&&c.bars.length>0&&(
-                    <span className="yl-cal-bars">
-                      {c.bars.map(b=><span key={b.key} className="yl-cal-bar" style={{background:b.color}}>{b.label}</span>)}
-                    </span>
-                  )}
-                  {c.count>0&&(()=>{const shown=c.count<=4?c.count:3;return(
-                    <span className="yl-cal-dots">
-                      {c.dots.slice(0,shown).map((col,ci)=><span key={ci} className="yl-cal-dot" style={{background:col}}/>)}
-                      {c.count>shown&&<span className="yl-cal-more">+{c.count-shown}</span>}
-                    </span>
-                  );})()}
-                </button>
-              ):<span key={"e"+i} className="yl-cal-cell empty"/>)}
-            </div>
-            {calDay&&(
-              <section className="yl-cal-day">
-                <div className="yl-cal-day-head">
-                  <h3 className="yl-cal-day-title">{t("cal.dayTitle",{md:(lang==="ja"?fmtMonthDay(calDay):fmtDateLoc(calDay,lang)),wd:weekdaysShort[dowOf(calDay)]})}</h3>
-                  <button className="yl-cal-add" onClick={()=>openLifeNew(calDay,calFilter==="all"?"me":calFilter)}>{t("cal.addRecord")}</button>
-                </div>
-                {dayTimeline.length===0?(
-                  <p className="yl-routine-empty" style={{padding:"8px 0 4px"}}>{t("cal.noRecords")}</p>
-                ):(
-                  <>
-                    {dayPlans.length>0&&(
-                      <ul className="yl-tlday">
-                        {dayPlans.map((e,idx)=>e.anniv?(
-                          <li key={"a"+idx} className="yl-tlday-item anniv">
-                            <span className="yl-tlday-time"><Icon name="gift" size={15}/></span>
-                            <span className="yl-tlday-emoji"><Icon name={guessIcon(e.anniv.label,"cake")} size={17}/></span>
-                            <span className="yl-tlday-body"><span className="yl-tlday-text">{e.anniv.label}</span></span>
-                          </li>
-                        ):renderCalItemLi(e))}
-                      </ul>
-                    )}
-                    {dayRecGroups.map(g=>(
-                      <div key={g.space} className="yl-cal-recgroup">
-                        <button type="button" className="yl-cal-recsum" onClick={()=>setCalRecOpen(o=>({...o,[g.space]:!o[g.space]}))} aria-expanded={!!calRecOpen[g.space]}>
-                          <span className="yl-cal-fdot" style={{background:colorOf(g.space)}}/>
-                          <span className="yl-cal-recsum-text">{t("cal.recordsSummary",{name:nameOf(g.space),n:g.entries.length})}</span>
-                          <span className="yl-cal-recsum-arrow">{calRecOpen[g.space]?"▲":"▼"}</span>
-                        </button>
-                        {calRecOpen[g.space]&&(
-                          <ul className="yl-tlday">
-                            {g.entries.map((e,idx)=>e.chore?renderCalChoreLi(e,idx):renderCalItemLi(e))}
-                          </ul>
-                        )}
-                      </div>
-                    ))}
-                  </>
-                )}
-              </section>
-            )}
             <button className="yl-cal-exportall" onClick={()=>setCalCatsOpen(true)}><Icon name="tag" size={16}/> {t("calcat.manage")}</button>
             <button className="yl-cal-exportall" onClick={()=>shareOrDownloadIcal(generateIcal(items,members,meEmoji,meName,meSkinTone))}><Icon name="download" size={16}/> {t("cal.exportIcs")}</button>
             <p className="yl-foot" style={{marginTop:8}}>{t("cal.foot")}</p>
@@ -9186,6 +8954,19 @@ function App(){
               <p className="yl-set-desc">{t("set.notifDesc")}</p>
               <p className="yl-set-desc">{t("set.notifCalHint")}</p>
               {notifPerm==="granted"?<p className="yl-set-ok"><Icon name="check" size={13}/> {t("set.notifOn")}</p>:notifPerm==="denied"?<p className="yl-set-warn">{t("set.notifDenied")}</p>:<button className="yl-addbtn sm" onClick={handleNotifRequest}>{t("set.notifAllow")}</button>}
+            {/* お願い系バナーは挨拶の下に、同時に1枚だけ（通知を優先） */}
+            {members.length>0&&(()=>{const showNotif=showNotifBanner&&(hasReminders||members.some(m=>m.birthday));if(showNotif)return(
+              <div className="yl-notif-banner">
+                <span>{t("notif.bannerText")}</span>
+                <button className="yl-notif-allow" onClick={handleNotifRequest}>{t("notif.allowShort")}</button>
+              </div>
+            );if(a2hsHint)return(
+              <div className="yl-notif-banner">
+                <span>{t("home.a2hsText")}</span>
+                <button className="yl-notif-allow" onClick={()=>{setA2hsHint(false);try{localStorage.setItem("loalife-a2hs-snooze",String(Date.now()+3*86400000));}catch(e){}}}>{t("home.later")}</button>
+              </div>
+            );return null;})()}
+
             </section>
             <section className="yl-set-sec" data-setgroup="daily">
               <button type="button" className="yl-set-headbtn" onClick={()=>setWxSetOpen(o=>!o)} aria-expanded={wxSetOpen}>
@@ -9555,6 +9336,17 @@ function App(){
                   </div>
                 </section>
               )});
+              if(petMembers.some(m=>!m.memorial))defs.push({key:"batch",el:(<>
+            {/* 監査バッチ A1: 毎日いちばん使う「まとめてお世話記録」はホーム最上部へ */}
+            {(()=>{const livePets=petMembers.filter(m=>!m.memorial);if(livePets.length===0)return null;const selIds=batchSel===null?livePets.map(m=>m.id):batchSel.filter(id=>livePets.some(m=>m.id===id));const toggle=(id)=>setBatchSel(()=>{const base=batchSel===null?livePets.map(m=>m.id):batchSel;return base.includes(id)?base.filter(x=>x!==id):[...base,id];});return(
+              <section className="yl-batch">
+                <div className="yl-batch-head"><span className="yl-batch-title">{t("batch.title")}</span><span className="yl-batch-sub">{t("batch.sub")}</span></div>
+                <div className="yl-batch-pets">{livePets.map(m=>{const on=selIds.includes(m.id);return(
+                  <button key={m.id} className={"yl-batch-pet"+(on?" on":"")} onClick={()=>toggle(m.id)}>{avatarNode(m,"xs")}<span className="yl-batch-petname">{m.name}</span>{on&&<span className="yl-batch-check">✓</span>}</button>);})}
+                </div>
+                <div className="yl-batch-acts">{BATCH_ACTIONS.filter(a=>a.title!=="散歩"||hasWalker).map(a=><button key={a.title} className="yl-batch-act" disabled={selIds.length===0} onClick={()=>batchLog(a,selIds)}><span className="yl-batch-act-emoji"><Icon name={guessIcon(a.title)} size={18}/></span>{t(a.lkey)}</button>)}</div>
+              </section>);})()}
+              </>)});
               defs.push({key:"list",el:(
                 <section className="yl-listsec">
                   <button className="yl-secadd" onClick={()=>setInputSheet("schedule")}><Icon name="plus" size={14}/> {t("rec.listTitle")}</button>
@@ -9898,6 +9690,77 @@ function App(){
               if(curKind==="pet"&&(activeMember.species==="dog"||items.some(x=>x.space===tab&&x.type==="walk")))defs.push({key:"walk",el:(
                 <section className="yl-walkrec">
                   <h2 className="yl-routine-title" style={{marginBottom:10}}>{t("rec.walkTitle")}</h2>
+            {/* 天気・お散歩カードは犬がいる時(hasWalker)だけ表示。犬なしユーザーの主役にしない */}
+            {hasWalker&&(weatherLoc?(<>
+              {/* 地点切り替え：現在地／登録した場所を横並びで。タップでその地点の天気に切り替える。 */}
+              <div className="yl-wxchips">
+                {weatherLocs.map(l=>(
+                  <button key={l.id} className={"yl-wxchip"+(l.id===weatherLoc.id?" on":"")} onClick={()=>selectPlace(l.id)}><Icon name="pin" size={11}/><span className="yl-wxchip-name">{locDisplayName(l)}</span></button>
+                ))}
+                {weatherLocs.length<LOC_MAX&&<button className="yl-wxchip add" onClick={()=>setWxAddOpen(true)}><Icon name="plus" size={12}/> {t("set.addLocation")}</button>}
+              </div>
+              {(()=>{const wi=hasWalker?walkIndex(weather):null;const wa=hasWalker?walkAdvice(weather):null;const wt=hasWalker&&weather&&!weather.error&&weather.hours?walkTimeline(weather.hours):null;const tmr=weather&&!weather.error?weather.tomorrow:null;const wtT=hasWalker&&tmr&&tmr.hours?walkTimeline(tmr.hours):null;const wc=weather&&!weather.error&&weather.code!=null?weatherCodeMeta(weather.code):null;const jmaHi=(jmaWarn&&jmaWarn.warnings.length)?jmaWarn.warnings[0].level:0;const cardLv=jmaHi>=2?"danger":(wa&&wa.level==="danger")?"danger":(wi?wi.level:null);return(
+              <div className={"yl-weather"+(cardLv?" lv-"+cardLv:"")}>
+                {weather&&weather.error?(<>
+                  <div className="yl-wx-top"><span className="yl-wx-loc"><Icon name="pin" size={13}/> {locDisplayName(weatherLoc)}</span><button className="yl-weather-refresh" onClick={()=>fetchWeather(weatherLoc)} aria-label={t("wx.refresh")}>↻</button></div>
+                  <span className="yl-weather-err">{t("wx.errGet")} <button className="yl-weather-refresh" onClick={()=>fetchWeather(weatherLoc)}>{t("wx.retry")}</button></span>
+                </>):weather?(()=>{const advShort=(jmaHi>=2)?t("wx.jmaActive",{name:jmaLabel(jmaWarn.warnings[0])}):wi?(wi.level==="danger"?t("walk.advShort.danger"):wi.level==="warn"?t("walk.advShort.warn"):t("walk.advShort.ok")):null;return(<>
+                  <div className="yl-wx-top"><span className="yl-wx-loc"><Icon name="pin" size={13}/> {locDisplayName(weatherLoc)}</span><button className="yl-weather-refresh" onClick={()=>fetchWeather(weatherLoc)} aria-label={t("wx.refresh")} disabled={weatherLoading}>↻</button></div>
+                  {jmaWarn&&jmaWarn.warnings.length>0&&(
+                    <div className="yl-jma">
+                      <span className="yl-jma-head"><Icon name="alert" size={12}/> {t("wx.jma")}・{jmaWarn.area}</span>
+                      <span className="yl-jma-chips">{jmaWarn.warnings.filter(w=>["02","05","13","14","15","32","35"].includes(w.code)).slice(0,5).map(w=><span key={w.code} className={"yl-jma-chip lv"+w.level}>{jmaLabel(w)}</span>)}</span>
+                    </div>
+                  )}
+                  <div className="yl-wx-hero">
+                    <span className="yl-wx-temp">{Math.round(weather.temp)}°</span>
+                    <div className="yl-wx-heroright">
+                      {wc&&<span className="yl-wx-cond">{wc.label}</span>}
+                      {wi&&<span className={"yl-wx-index lv-"+wi.level}><Icon name="paw" size={13}/> {t("walk.indexShort")} {wi.score}</span>}
+                    </div>
+                  </div>
+                  <p className="yl-wx-advice">{advShort||t("wx.feelsHumid",{f:weather.apparent!=null?Math.round(weather.apparent):Math.round(weather.temp),h:Math.round(weather.humidity)})}</p>
+                  {(()=>{const tw=items.filter(x=>x.type==="walk"&&x.date===todayIso);if(tw.length>0){const dist=tw.reduce((a,x)=>a+(x.distanceM||0),0);return(<p className="yl-wx-walked">🚶 {t("walk.todayLine",{n:tw.length,dist:dist>0?" ・ "+fmtDist(dist):""})}</p>);}return(<button className="yl-wx-gowalk" onClick={openWalkPick}>🚶 {t("walk.goBtn")}</button>);})()}
+                  <button className="yl-wx-more" onClick={()=>setWxDetail(o=>!o)}>{wxDetail?t("wx.less"):t("wx.more")} <Icon name="chevron" size={13} className={wxDetail?"yl-rot90":""}/></button>
+                  {wxDetail&&(<div className="yl-wx-detail">
+                    <div className="yl-weather-vals">
+                      {weather.apparent!=null&&<span className="yl-weather-feels">{t("wx.feels")} {Math.round(weather.apparent)}℃</span>}
+                      {(weather.hi!=null||weather.lo!=null)&&<span className="yl-weather-hilo">{weather.hi!=null?`↑${Math.round(weather.hi)}°`:""}{weather.lo!=null?` ↓${Math.round(weather.lo)}°`:""}</span>}
+                      <span className="yl-weather-hum"><Icon name="droplet" size={13}/> {Math.round(weather.humidity)}%</span>
+                      {weather.wind!=null&&<span className="yl-weather-wind"><Icon name="wind" size={13}/> {Math.round(weather.wind)}m/s</span>}
+                      {weather.uv!=null&&<span className="yl-weather-uv"><Icon name="sun" size={13}/> UV {Math.round(weather.uv)}</span>}
+                      {hasWalker&&weather.roadTemp!=null&&<span className="yl-weather-road"><Icon name="paw" size={13}/> {t("wx.road")} {Math.round(weather.roadTemp)}℃</span>}
+                    </div>
+                    {weather.time&&<span className="yl-weather-time">{t("wx.nowObs",{time:weather.time.slice(11,16)})}</span>}
+                    {wi&&(<div className="yl-walk">
+                      {wa&&wa.level==="danger"&&<span className="yl-walk-danger"><Icon name="alert" size={13}/> {wa.msg}{weather.roadTemp!=null?t("walk.roadApprox",{t:Math.round(weather.roadTemp)}):""}</span>}
+                      {wi.factors.length>0&&(
+                        <div className="yl-walk-bd">
+                          <span className="yl-walk-bd-label">{t("walk.breakdown")}</span>
+                          <ul className="yl-walk-bd-list">{wi.factors.map(f=><li key={f.key} className="yl-walk-bd-item"><span className="yl-walk-bd-name"><Icon name={f.icon} size={13}/> {f.label}</span><span className="yl-walk-bd-bar"><span className="yl-walk-bd-fill" style={{width:Math.min(100,f.penalty)+"%"}}/></span><span className="yl-walk-bd-pen">−{f.penalty}</span></li>)}</ul>
+                        </div>
+                      )}
+                      {(wt||wtT)&&(<div className="yl-walktime">
+                        <div className="yl-walktime-head">
+                          <span className="yl-walktime-title"><Icon name="paw" size={15}/> {t("walk.whenTitle")}</span>
+                          {wtT&&<span className="yl-walkday-toggle"><button className={"yl-walkday-btn"+(walkDay==="today"?" on":"")} onClick={()=>setWalkDay("today")}>{t("wx.today")}</button><button className={"yl-walkday-btn"+(walkDay==="tomorrow"?" on":"")} onClick={()=>setWalkDay("tomorrow")}>{t("wx.tomorrow")}</button></span>}
+                        </div>
+                        {(()=>{const isT=walkDay==="tomorrow"&&wtT;const active=isT?wtT:wt;if(!active)return<p className="yl-walktime-empty">{t("walk.tmrNA")}</p>;const tc=isT&&tmr&&tmr.code!=null?weatherCodeMeta(tmr.code):null;return(<>
+                          {isT&&tmr&&<div className="yl-walk-tmrwx">{tc&&<span className="yl-walk-tmrcond">{tc.label}</span>}{(tmr.hi!=null||tmr.lo!=null)&&<span className="yl-walk-tmrhilo">{tmr.hi!=null?`↑${Math.round(tmr.hi)}°`:""}{tmr.lo!=null?` ↓${Math.round(tmr.lo)}°`:""}</span>}{tmr.uv!=null&&<span className="yl-walk-tmruv"><Icon name="sun" size={12}/> UV {Math.round(tmr.uv)}</span>}</div>}
+                          {active.best?<span className="yl-walktime-badge"><Icon name="sun" size={12}/> {(active.best.from===active.best.to?t("walk.timeAround",{h:active.best.from}):t("walk.timeRange",{from:active.best.from,to:active.best.to}))+t("walk.bestSuffix")}</span>:<span className="yl-walktime-badge none">{isT?t("walk.stayInTomorrow"):t("walk.stayInToday")}</span>}
+                          <div className="yl-walktime-bar">{active.segs.map(s=><span key={s.h} className={"yl-wt-seg lv-"+s.level} title={t("walk.hourTitle",{h:s.h})}/>)}</div>
+                          <div className="yl-walktime-axis"><span>{t("walk.axisMorning")}</span><span>{t("walk.axis9")}</span><span>{t("walk.axisNoon")}</span><span>{t("walk.axis17")}</span><span>{t("walk.axisNight")}</span></div>
+                          <div className="yl-walktime-legend"><span className="yl-wt-lg"><span className="yl-wt-dot good"/> {t("walk.legGood")}</span><span className="yl-wt-lg"><span className="yl-wt-dot caution"/> {t("walk.legMid")}</span><span className="yl-wt-lg"><span className="yl-wt-dot avoid"/> {t("walk.legAvoid")}</span></div>
+                        </>);})()}
+                      </div>)}
+                    </div>)}
+                  </div>)}
+                </>);})():(<><div className="yl-wx-top"><span className="yl-wx-loc"><Icon name="pin" size={13}/> {locDisplayName(weatherLoc)}</span></div><span className="yl-weather-load">{weatherLoading?t("wx.loading"):"—"}</span></>)}
+              </div>
+            );})()}</>):(
+              <button className="yl-weather-setup" onClick={()=>setWxAddOpen(true)}><Icon name="thermometer" size={16}/> {t("wx.setupCta")}</button>
+            ))}
+
                   {(()=>{const g=walkGoalFor(activeMember);if(!g)return null;const kmPct=Math.min(100,Math.round(walkMonthStats.km/g.monthlyKm*100));const cntPct=Math.min(100,Math.round(walkMonthStats.count/g.monthlyWalks*100));return(
                     <div className="yl-walkgoal">
                       <div className="yl-walkgoal-head"><span className="yl-walkgoal-title"><Icon name="paw" size={13}/> {t("walk.goalTitle")}</span><span className="yl-walkgoal-tag">{g.sizeLabel}・{g.stageLabel}</span></div>
@@ -10004,6 +9867,8 @@ function App(){
               defs.push({key:"diary",el:(
                 <section className="yl-diary">
                   <h2 className="yl-routine-title" style={{marginBottom:10}}>{t("rec.diaryTitle")}</h2>
+                  {(()=>{const yIso=plusDays(-1);const cnt=(d,type)=>items.filter(x=>x.space===tab&&x.type===type&&(x.date||(x.start?iso(new Date(x.start)):""))===d).length;const choreCnt=(d,title)=>items.filter(x=>x.space===tab&&x.type==="chore"&&x.title===title&&(Array.isArray(x.log)?x.log.some(ts=>iso(new Date(ts))===d):x.lastDone===d)).length;const todayMeal=cnt(todayIso,"feed")+choreCnt(todayIso,"ごはん"),todayWalk=cnt(todayIso,"walk")+choreCnt(todayIso,"散歩"),yMeal=cnt(yIso,"feed")+choreCnt(yIso,"ごはん"),yWalk=cnt(yIso,"walk")+choreCnt(yIso,"散歩");return(<section className="yl-vsy"><p className="yl-vsy-title">{t("home.vsYesterday")}</p><p className="yl-vsy-line">{t("home.todayCount",{todayMeal,todayWalk})}</p><p className="yl-vsy-line sub">{t("home.yesterdayCount",{yMeal,yWalk})}</p></section>);})()}
+
                   {todayHasCond(tab)?(
                     <button className="yl-quick-done tap" onClick={()=>setInputSheet("diary")}><Icon name="check" size={14}/> {t("diary.recordedDone")}<span className="yl-quick-edit">{t("diary.editMore")}</span></button>
                   ):(
@@ -10283,6 +10148,53 @@ function App(){
       })()}
       </div>
 
+      {searchOpen&&(
+        <div className="yl-help-ov" onClick={()=>setSearchOpen(false)}>
+          <div className="yl-help-page" onClick={e=>e.stopPropagation()}>
+            <div className="yl-help-head"><h2 className="yl-help-title"><Icon name="search" size={18}/> {t("search.title")}</h2><button className="yl-help-close" onClick={()=>setSearchOpen(false)} aria-label={t("common.close")}>×</button></div>
+            {members.length>0&&(<section className="yl-search"><p className="yl-vsy-title">{t("search.title")}</p><div className="yl-search-row"><IMEInput className="yl-input sm" value={searchQ} onChange={setSearchQ} placeholder={t("search.ph")}/><select className="yl-input sm" value={searchType} onChange={e=>setSearchType(e.target.value)} aria-label={t("search.title")}><option value="all">{t("search.all")}</option>{["feed","walk","health","diary","care","toilet","expense","memory"].map(tp=><option key={tp} value={tp}>{t("rectype."+tp)||tp}</option>)}</select><input type="date" className="yl-input sm" value={searchDate} onChange={e=>setSearchDate(e.target.value)} aria-label={t("search.title")}/></div>{(searchQ||searchType!=="all"||searchDate)&&(()=>{const q=searchQ.trim().toLowerCase();const res=items.filter(x=>{if(searchType!=="all"&&x.type!==searchType)return false;const d=x.date||x.dueDate||(x.start?iso(new Date(x.start)):"");if(searchDate&&d!==searchDate)return false;if(q&&!JSON.stringify([x.title,x.note,x.foodName]).toLowerCase().includes(q))return false;return true;}).sort((x,y)=>((y.date||y.dueDate||"").localeCompare(x.date||x.dueDate||""))).slice(0,20);return res.length?(<ul className="yl-search-list">{res.map(x=>(<li key={x.id}><button type="button" className="yl-search-item" onClick={()=>{setSearchOpen(false);setTab(x.space);setMemberSel(x.space);setPersonSeg("record");}}><span>{x.date||x.dueDate||""}</span><span>{nameOf(x.space)}</span><span>{x.title||x.foodName||x.type}</span></button></li>))}</ul>):<p className="yl-set-desc">{t("search.none")}</p>;})()}</section>)}
+          </div>
+        </div>
+      )}
+      {familyOpen&&(
+        <div className="yl-help-ov" onClick={()=>setFamilyOpen(false)}>
+          <div className="yl-help-page" onClick={e=>e.stopPropagation()}>
+            <div className="yl-help-head"><h2 className="yl-help-title"><Icon name="users" size={18}/> {t("home.family")}</h2><button className="yl-help-close" onClick={()=>setFamilyOpen(false)} aria-label={t("common.close")}>×</button></div>
+            {/* 家族一覧：ホームの主役。タップでその子のページへ（メンバー中心ナビの入口） */}
+            {homeSpaces.length>0&&<section className="yl-fammain">
+              <h2 className="yl-sec-title">{t("home.family")}</h2>
+              <div className="yl-statusgrid">{homeSpaces.map(s=>{
+                const lv=spaceLevel(s.id);const meta=LEVEL_META[lv];const concern=spaceConcern(s.id);
+                const okMsg=lv==="none"?t("home.okNoRecord"):(s.kind==="pet"?t("home.okPet",{name:s.name}):t("home.okGeneric"));
+                return(
+                  <button key={s.id} className={"yl-statuscard lv-"+lv} onClick={()=>{setFamilyOpen(false);setTab(s.id);setMemberSel(s.id);setPersonSeg("record");}}>
+                    <span className="yl-status-emoji">{avatarNode(s,"md")}</span>
+                    <span className="yl-status-body">
+                      <span className="yl-status-name">{s.name}</span>
+                      <span className={"yl-status-line lv-"+lv}>{concern||okMsg}</span>{inHousehold&&s.id!=="me"&&<span className="yl-status-vis">{visOf(s.visibility)==="household"?t("vis.showFamily"):t("vis.onlyMeBtn")}</span>}
+                    </span>
+                    {(()=>{const sup=lowSupplies.filter(o=>o.item.space===s.id);const stockLv=sup.some(o=>o.st.tone==="out")?"alert":sup.some(o=>o.st.tone==="low")?"warn":null;const hlv=spaceHealthLevel(s.id);return(<>{stockLv&&<span className={"yl-level-badge lv-"+stockLv} title={t("home.restock")}>📦</span>}<span className={"yl-level-badge lv-"+hlv}>{t("level."+hlv)}</span></>);})()}
+                    <span className="yl-status-go" aria-hidden="true">›</span>
+                  </button>
+                );
+              })}</div>
+            </section>}
+          </div>
+        </div>
+      )}
+      {emgSheetOpen&&(
+        <div className="yl-help-ov" onClick={()=>setEmgSheetOpen(false)}>
+          <div className="yl-help-page" onClick={e=>e.stopPropagation()}>
+            <div className="yl-help-head"><h2 className="yl-help-title"><Icon name="alert" size={18}/> {t("home.emergencyBtn")}</h2><button className="yl-help-close" onClick={()=>setEmgSheetOpen(false)} aria-label={t("common.close")}>×</button></div>
+            <div className="yl-emgsheet">
+              <button type="button" className="yl-emgsheet-item" onClick={()=>{setEmgSheetOpen(false);setToxicSp("all");setToxicQ("");setToxicOpen(true);}}><Icon name="alert" size={20}/><span>{t("drawer.toxic")}</span><span aria-hidden="true">›</span></button>
+              <button type="button" className="yl-emgsheet-item" onClick={()=>{setEmgSheetOpen(false);setEmergencyOpen(true);}}><Icon name="activity" size={20}/><span>{t("drawer.emergency")}</span><span aria-hidden="true">›</span></button>
+              <button type="button" className="yl-emgsheet-item" onClick={()=>{setEmgSheetOpen(false);const hid=(homeSpaces.find(m=>m.id===heroSelId)||homeSpaces[0]||{}).id;if(hid){setTab(hid);setMemberSel(hid);}setEmergencyCardOpen(true);}}><Icon name="filetext" size={20}/><span>{t("rec.emergencyCard")}</span><span aria-hidden="true">›</span></button>
+              <button type="button" className="yl-emgsheet-item" onClick={()=>{setEmgSheetOpen(false);const hid=(homeSpaces.find(m=>m.kind==="pet"&&!m.memorial&&(m.id===heroSelId))||homeSpaces.find(m=>m.kind==="pet"&&!m.memorial)||{}).id;if(hid){setTab(hid);setMemberSel(hid);setLostOpen(true);}}}><Icon name="pin" size={20}/><span>{t("emg.lostPoster")}</span><span aria-hidden="true">›</span></button>
+            </div>
+          </div>
+        </div>
+      )}
       {menuOpen&&(
         <div className="yl-drawer-ov" onClick={()=>setMenuOpen(false)}>
           <div className="yl-drawer" onClick={e=>e.stopPropagation()}>
@@ -10663,6 +10575,13 @@ function App(){
         <div className="yl-help-ov" onClick={()=>setNoticesOpen(false)}>
           <div className="yl-help-page" onClick={e=>e.stopPropagation()}>
             <div className="yl-help-head"><h2 className="yl-help-title"><Icon name="paw" size={18}/> {t("notices.title")}</h2><button className="yl-help-close" onClick={()=>setNoticesOpen(false)} aria-label={t("common.close")}>×</button></div>
+            {members.length>0&&(
+              <section className="yl-ai">
+                <p className="yl-ai-greet"><Icon name={new Date().getHours()<11?"sun":new Date().getHours()<18?"sun":"moon"} size={18}/> {aiSummary.greet}{aiSummary.name?((lang==="ja"?"、":lang==="zh"?"，":", ")+aiSummary.name):""}</p>
+                {aiSummary.lines.map((l,i)=><p key={i} className="yl-ai-line">{l}</p>)}
+              </section>
+            )}
+
             {notices.length===0?(
               <p className="yl-notice-empty">{t("notices.empty1")}<br/>{t("notices.empty2")}</p>
             ):(
@@ -10678,6 +10597,99 @@ function App(){
                 );})}
               </ul>
             )}
+            {/* 家族の記録フィード：共有メンバーの直近の記録を「誰が・どの子に・何を」で横断表示。
+                お知らせ（notices＝これからの予定・気づき）とは別物で、こちらは「済んだこと」の流れ。
+                行タップでその子の該当セグメントへ（ログ系=毎日／ケア・予定の完了=管理）。 */}
+            {famFeed.length>0&&(
+              <section className="yl-famfeed">
+                <h2 className="yl-sec-title"><Icon name="users" size={16}/> {t("fam.title")}</h2>
+                {famFeedGroups.map(g=>(
+                  <div key={g.date} className="yl-famfeed-day">
+                    <p className="yl-famfeed-date">{g.date===todayIso?t("fam.today"):g.date===yesterdayIso?t("fam.yesterday"):fmtDate(g.date)}</p>
+                    <ul className="yl-famfeed-list">
+                      {g.rows.map(row=>{const sp=spaces.find(x=>x.id===row.space);const latest=row.entries[0];return(
+                        <li key={row.space}>
+                          <button className="yl-famfeed-row" onClick={()=>{setNoticesOpen(false);setTab(row.space);setPersonSeg(latest.seg);}}>
+                            {sp?avatarNode(sp,"xs"):<span className="yl-famfeed-emoji">👤</span>}
+                            <span className="yl-famfeed-main">
+                              <span className="yl-famfeed-act">{sp?sp.name:""} ・ {famActLabel(latest)}{row.entries.length>1?" ・ "+t("home.feedCount",{n:row.entries.length}):""}</span>
+                              {inHousehold&&<span className="yl-famfeed-by">{t("fam.by",{name:recorderNameOf(latest)})}{latest.hasTime?` ・ ${fmtClock(latest.ts)}`:""}</span>}
+                            </span>
+                          </button>
+                        </li>
+                      );})}
+                    </ul>
+                  </div>
+                ))}
+              </section>
+            )}
+            {/* 年間ふりかえり（LOALIFE Wrapped）への誘導：十分に記録がたまったら、そっと。 */}
+            {members.length>0&&wrappedThisYear.records>=8&&(
+              <button className="yl-wrapcta" onClick={()=>{setNoticesOpen(false);openWrapped();}}>
+                <span className="yl-wrapcta-ico">✨</span>
+                <span className="yl-wrapcta-body">
+                  <span className="yl-wrapcta-title">{t("wrap.ctaTitle",{y:new Date().getFullYear()})}</span>
+                  <span className="yl-wrapcta-sub">{t("wrap.ctaSub",{records:wrappedThisYear.records,photos:wrappedThisYear.photos})}</span>
+                </span>
+                <span className="yl-wrapcta-go" aria-hidden="true">›</span>
+              </button>
+            )}
+
+            {members.length>0&&wrappedThisMonth.records>=5&&(
+              <button className="yl-wrapcta monthly" onClick={()=>{setNoticesOpen(false);setWrappedStory(false);setWrappedYear(null);setWrappedMonth({y:new Date().getFullYear(),m:new Date().getMonth()+1});}}>
+                <span className="yl-wrapcta-ico">🗓</span>
+                <span className="yl-wrapcta-body">
+                  <span className="yl-wrapcta-title">{t("wrapm.ctaTitle",{month:(()=>{try{return new Intl.DateTimeFormat(LOCALES[lang]||"ja-JP",{month:"long"}).format(new Date(2001,new Date().getMonth(),1));}catch(e){return String(new Date().getMonth()+1);}})()})}</span>
+                  <span className="yl-wrapcta-sub">{t("wrapm.ctaSub",{records:wrappedThisMonth.records,photos:wrappedThisMonth.photos})}</span>
+                </span>
+                <span className="yl-wrapcta-go" aria-hidden="true">›</span>
+              </button>
+            )}
+
+            {/* 監査バッチ A2: 今日の一句は小さく下の方へ。その日だけ閉じられる */}
+            {members.length>0&&poemClosedDay!==todayIso&&(<div className="yl-poemwrap"><DailyPoemCard items={items} members={members} lang={lang} todayIso={todayIso} resolveName={(sp)=>sp==="me"?(meName||t("otd.me")):(nameOf(sp)||"")}/><button className="yl-poem-close" onClick={()=>{setPoemClosedDay(todayIso);try{localStorage.setItem("loalife-poem-closed",todayIso);}catch(e){}}} aria-label={t("home.tipClose")}>×</button></div>)}
+            {/* ━━ 第3層「記録」：低頻度。既定で畳んで安心の場を守る ━━ */}
+            <div className="yl-layer">
+              <span className="yl-layer-label rec">{t("daily.recordLayer")}</span>
+                <div className="yl-layer-body">
+                  {homeExpense.total>0&&(
+                    <section className="yl-hexp">
+                      <div className="yl-hexp-top"><span className="yl-hexp-label">{t("daily.monthExpense")}</span><span className="yl-hexp-total">{fmtYen(homeExpense.total)}</span></div>
+                      {homeExpense.rows.length>1&&(
+                        <ul className="yl-hexp-rows">
+                          {homeExpense.rows.slice(0,4).map(r=>(
+                            <li key={r.space}><button className="yl-hexp-row" onClick={()=>{setNoticesOpen(false);setTab(r.space);setPersonSeg("manage");}}>
+                              <span className="yl-hexp-name">{r.name}{r.spike&&<span className="yl-hexp-spike"><Icon name="alert" size={12}/> {t("daily.vsLastUp")}</span>}</span>
+                              <span className="yl-hexp-amt">{fmtYen(r.amount)}</span>
+                            </button></li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  )}
+                  {restockList.length>0&&(
+                    <section className="yl-supply">
+                      <h2 className="yl-sec-title">{t("home.restock")}</h2>
+                      <ul className="yl-supply-list">
+                        {restockList.map(r=>(
+                          <li key={r.kind+":"+r.id} className={"yl-supply-item "+r.tone}>
+                            <button className="yl-supply-main" onClick={()=>{setNoticesOpen(false);setTab(r.item.space);setPersonSeg("manage");}}>
+                              <span className="yl-supply-emoji"><Icon name={r.kind==="care"?"pill":guessIcon(r.item.title,"package")} size={18}/></span>
+                              <span className="yl-supply-info">
+                                <span className="yl-supply-name">{r.item.title}<span className="yl-supply-who">{(lang==="ja"?" ・":" · ")+nameOf(r.item.space)}</span></span>
+                                <span className={"yl-supply-line "+r.tone}>{r.line}</span>
+                              </span>
+                            </button>
+                            {r.kind==="supply"?<button className="yl-supply-bought" onClick={()=>markBought(r.item.id)}>{t("supply.bought")}</button>:<button className="yl-supply-bought" onClick={()=>{setTab(r.item.space);setPersonSeg("manage");}}>{t("supply.check")}</button>}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  <section className="yl-summary"><h2 className="yl-sec-title light">{t("home.recap")}</h2><div className="yl-summary-row"><div className="yl-stat"><span className="yl-stat-n">{weekDone}</span><span className="yl-stat-l">{t("home.statWeekCare")}</span></div><div className="yl-stat"><span className="yl-stat-n">{allRoutines.length>0?`${routineDoneToday}/${allRoutines.length}`:"—"}</span><span className="yl-stat-l">{t("home.statTodayRoutine")}</span></div></div></section>
+                  {homeExpense.total===0&&restockList.length===0&&<p className="yl-routine-empty" style={{padding:"4px 0"}}>{t("daily.noRecYet")}</p>}
+                </div>
+            </div>
             <p className="yl-notice-foot">{t("notices.foot")}</p>
           </div>
         </div>
