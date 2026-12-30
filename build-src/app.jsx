@@ -4205,7 +4205,7 @@ function App(){
   // 大切な情報トレイの開閉
   const[trayOpen,setTrayOpen]=useState(false);
   // ホーム「記録」層の開閉（低頻度の情報は既定で畳む）
-  const[recOpen,setRecOpen]=useState(false);
+  const[recOpen,setRecOpen]=useState(false);const[homeMoreOpen,setHomeMoreOpen]=useState(false);const[setGroup,setSetGroup]=useState("daily");
   // 人/ペット/わたし画面の表示セグメント（見せ方だけ：today/record/info。データは共通）
   const[personSeg,setPersonSeg]=useState(()=>{try{return localStorage.getItem("loalife-personseg")||"record";}catch(e){return"record";}});
   const[secPageIdx,setSecPageIdx]=useState(0); // 詳細ページ：左右スワイプで切り替える項目の現在位置
@@ -8674,7 +8674,9 @@ function App(){
               </section>);})()}
             {/* 監査バッチ A6: メンバーアバターのショートカット（ホーム上部） */}
             {homeSpaces.length>0&&(()=>{const heroList=homeSpaces.filter(m=>!m.memorial);const heroCur=(heroList.find(m=>m.id===heroSelId)||heroList.find(m=>m.kind==="pet")||heroList[0]||{}).id;return(<div className="yl-homeshortcuts" role="tablist" aria-label={t("a11y.switchFamily")}>{homeSpaces.map(sp2=>(<button key={sp2.id} type="button" role="tab" aria-selected={sp2.id===heroCur} className={"yl-homeshortcut"+(sp2.id===heroCur?" on":"")} onClick={()=>setHeroSelId(sp2.id)}>{avatarNode(sp2,"sm")}<span className="yl-homeshortcut-name">{sp2.name}</span></button>))}</div>);})()}
-{/* 監査バッチ A1: 毎日いちばん使う「まとめてお世話記録」はホーム最上部へ */}
+{members.length>0&&(<button type="button" className="yl-homemore-btn" onClick={()=>setHomeMoreOpen(o=>!o)} aria-expanded={homeMoreOpen}><span>{homeMoreOpen?t("home.moreClose"):t("home.moreOpen")}</span><span className="yl-homemore-sub">{t("home.moreSub")}</span><span aria-hidden="true">{homeMoreOpen?"▲":"▼"}</span></button>)}
+            <div className={"yl-homemore"+(homeMoreOpen?" open":"")}>
+            {/* 監査バッチ A1: 毎日いちばん使う「まとめてお世話記録」はホーム最上部へ */}
             {(()=>{const livePets=petMembers.filter(m=>!m.memorial);if(livePets.length===0)return null;const selIds=batchSel===null?livePets.map(m=>m.id):batchSel.filter(id=>livePets.some(m=>m.id===id));const toggle=(id)=>setBatchSel(()=>{const base=batchSel===null?livePets.map(m=>m.id):batchSel;return base.includes(id)?base.filter(x=>x!==id):[...base,id];});return(
               <section className="yl-batch">
                 <div className="yl-batch-head"><span className="yl-batch-title">{t("batch.title")}</span><span className="yl-batch-sub">{t("batch.sub")}</span></div>
@@ -9099,6 +9101,7 @@ function App(){
               )}
             </div>
             <button className="yl-reset" onClick={()=>setConfirmReset(true)}>⟳ {t("daily.reset")}</button>
+            </div>
           </div>
         ):tab==="cal"?(
           <div className="yl-cal">
@@ -9174,15 +9177,17 @@ function App(){
             <p className="yl-foot" style={{marginTop:8}}>{t("cal.foot")}</p>
           </div>
         ):tab==="settings"?(
-          <div className="yl-settings">
+          <div className={"yl-settings g-"+setGroup}>
             <h2 className="yl-sec-title" style={{marginBottom:12}}>{t("settings.title")}</h2>
-            <section className="yl-set-sec">
+            <div className="yl-setgroups" role="tablist">{[["daily","set.gDaily"],["backup","set.gBackup"],["family","set.gFamily"],["display","set.gDisplay"],["plan","set.gPlan"]].map(([g,lk])=>(<button key={g} type="button" role="tab" aria-selected={setGroup===g} className={"yl-setgroup"+(setGroup===g?" on":"")} onClick={()=>setSetGroup(g)}>{t(lk)}</button>))}</div>
+            
+            <section className="yl-set-sec" data-setgroup="daily">
               <h3 className="yl-set-title"><Icon name="bell" size={16}/> {t("set.notifications")}</h3>
               <p className="yl-set-desc">{t("set.notifDesc")}</p>
               <p className="yl-set-desc">{t("set.notifCalHint")}</p>
               {notifPerm==="granted"?<p className="yl-set-ok"><Icon name="check" size={13}/> {t("set.notifOn")}</p>:notifPerm==="denied"?<p className="yl-set-warn">{t("set.notifDenied")}</p>:<button className="yl-addbtn sm" onClick={handleNotifRequest}>{t("set.notifAllow")}</button>}
             </section>
-            <section className="yl-set-sec">
+            <section className="yl-set-sec" data-setgroup="daily">
               <button type="button" className="yl-set-headbtn" onClick={()=>setWxSetOpen(o=>!o)} aria-expanded={wxSetOpen}>
                 <span className="yl-set-title" style={{margin:0}}><Icon name="thermometer" size={16}/> {t("set.weather")}</span>
                 <span className="yl-set-summary">{weatherLocs.length?t("set.wxSummary",{name:locDisplayName(weatherLocs[0]),n:weatherLocs.length}):t("set.wxNone")}</span>
@@ -9209,7 +9214,7 @@ function App(){
               {weatherLocs.length<LOC_MAX?<button className="yl-addbtn sm" onClick={()=>setWxAddOpen(true)}><Icon name="plus" size={14}/> {t("set.addLocation")}</button>:<p className="yl-set-desc">{t("set.weatherMax",{n:LOC_MAX})}</p>}
               </>)}
             </section>
-            <section className="yl-set-sec">
+            <section className="yl-set-sec" data-setgroup="daily">
               <h3 className="yl-set-title"><Icon name="users" size={16}/> {t("set.memberOrder")}</h3>
               <p className="yl-set-desc">{t("set.memberOrderDesc")}</p>
               {members.length>0&&<ul className="yl-wxmanage">{sortMembersByOrd(members).map((m,i,arr)=>(
@@ -9222,12 +9227,12 @@ function App(){
                 </li>))}
               </ul>}
             </section>
-            <section className="yl-set-sec">
+            <section className="yl-set-sec" data-setgroup="daily">
               <h3 className="yl-set-title"><Icon name="note" size={16}/> {t("sec.hiddenTitle")}</h3>
               <p className="yl-set-desc">{t("sec.hiddenDesc")}</p>
               {(()=>{const rows=[];spaces.forEach(sp=>{["record","manage"].forEach(sg=>{hiddenFor(sp.id,sg).forEach(k=>{rows.push({sp,sg,k});});});});if(rows.length===0)return <p className="yl-set-desc">{t("sec.hiddenEmpty")}</p>;return(<ul className="yl-wxmanage">{rows.map(r=>(<li key={r.sp.id+r.sg+r.k} className="yl-wxmrow"><span className="yl-wxm-name"><span>{r.sp.id==="me"?(meEmoji||"🙂"):memberEmojiOf(r.sp)}</span> <span className="yl-wxm-nametext">{r.sp.name} ・ {secTitleOf(r.k)}</span></span><span className="yl-wxm-acts"><button className="yl-addbtn sm" onClick={()=>showSection(r.sp.id,r.sg,r.k)}>{t("sec.showBtn")}</button></span></li>))}</ul>);})()}
             </section>
-            <section className="yl-set-sec">
+            <section className="yl-set-sec" data-setgroup="backup">
               <h3 className="yl-set-title"><Icon name="download" size={16}/> {t("set.backup")}</h3>
               <p className="yl-set-desc">{t("backup.risk")}</p><p className="yl-set-desc">{t("offline.ok")}</p>{(()=>{const vals=Object.values(photos||{}).filter(v=>typeof v==="string");const mb=Math.round(vals.reduce((n,v)=>n+v.length*0.75,0)/1048576*10)/10;return <p className="yl-set-desc">{t("photo.usage",{mb,n:vals.length})}<br/>{t("photo.shareNote")}</p>;})()}<p className="yl-set-desc">{t("notif.honest")}</p><div className="yl-set-actions" style={{marginBottom:8}}><button className="yl-addbtn sm" onClick={()=>shareOrDownloadIcal(generateIcal(items,members,meEmoji,meName,meSkinTone))}><Icon name="calendar" size={14}/> {t("notif.calBtn")}</button></div><p className="yl-set-desc">{t("set.backupDesc")}<span className="yl-nowrap">{t("set.backupDesc2")}</span></p>
               <div className="yl-set-actions">
@@ -9247,7 +9252,7 @@ function App(){
               </div>
             </section>
             {FB_READY&&(
-              <section className="yl-set-sec">
+              <section className="yl-set-sec" data-setgroup="backup">
                 <div className="yl-set-headrow">
                   <button type="button" className="yl-set-headbtn" style={{flex:1,minWidth:0}} onClick={()=>setCbSetOpen(o=>!o)} aria-expanded={cbSetOpen}>
                     <span className="yl-set-title" style={{margin:0}}><Icon name="shield" size={16}/> {t("cb.title")}</span>
@@ -9270,12 +9275,12 @@ function App(){
               </section>
             )}
             {FB_READY&&(
-              <section className="yl-set-sec">
+              <section className="yl-set-sec" data-setgroup="family">
                 <h3 className="yl-set-title"><Icon name="users" size={16}/> {t("set.familyShare")}</h3>
                 <div className="yl-set-actions"><button className="yl-addbtn sm" onClick={()=>{setShowShareModal(true);setShareStep("menu");setShareError("");setAuthView("main");setAuthErrorCode("");}}>{t("share.settings")}</button></div>
               </section>
             )}
-            <section className="yl-set-sec">
+            <section className="yl-set-sec" data-setgroup="display">
               <h3 className="yl-set-title"><Icon name="sun" size={16}/> {t("set.appearance")}</h3>
               {(()=>{const cur=[["system",t("theme.system"),"phone"],["light",t("theme.light"),"sun"],["dark",t("theme.dark"),"moon"]].find(x=>x[0]===theme)||["system",t("theme.system"),"phone"];return(<>
               <button type="button" className="yl-pickrow" onClick={()=>setThemeOpen(o=>!o)} aria-expanded={themeOpen}>
@@ -9290,7 +9295,7 @@ function App(){
               </div>}
               </>);})()}
             </section>
-            <section className="yl-set-sec">
+            <section className="yl-set-sec" data-setgroup="display">
               <h3 className="yl-set-title"><Icon name="globe" size={16}/> {t("set.language")}</h3>
               {(()=>{const langs=[["ja","日本語","🇯🇵"],["en","English","🇺🇸"],["es","Español","🇪🇸"],["zh","简体中文","🇨🇳"]];const cur=langs.find(x=>x[0]===lang)||langs[0];return(<>
               <button type="button" className="yl-pickrow" onClick={()=>setLangOpen(o=>!o)} aria-expanded={langOpen}>
@@ -9305,7 +9310,7 @@ function App(){
               </div>}
               </>);})()}
             </section>
-            <section className="yl-set-sec">
+            <section className="yl-set-sec" data-setgroup="display">
               <button type="button" className="yl-set-headbtn" onClick={()=>setColorSetOpen(o=>!o)} aria-expanded={colorSetOpen}>
                 <span className="yl-set-title" style={{margin:0}}><Icon name="clock" size={16}/> {t("set.colorTime")}</span>
                 <span className="yl-set-summary">{colorDays.warn}{t("unit.dShort")}・{colorDays.alert}{t("unit.dShort")}</span>
@@ -9319,7 +9324,7 @@ function App(){
               <p className="yl-set-desc" style={{marginTop:6}}>{t("set.colorNow")}{colorDays.warn}{t("set.colorDaySuffix")}<span className="yl-legend-dot warn"/>・{colorDays.alert}{t("set.colorDaySuffix")}<span className="yl-legend-dot alert"/></p>
               </>)}
             </section>
-            <section className="yl-set-sec">
+            <section className="yl-set-sec" data-setgroup="plan">
               <h3 className="yl-set-title"><Icon name="sparkles" size={16}/> {t("plan.title")}</h3>
               <p className="yl-set-desc">{t("plan.body")}</p>
               <div className="yl-plan-cols">
@@ -9331,7 +9336,7 @@ function App(){
                 <button className="yl-addbtn sm" disabled={!PLAN.connected} aria-disabled={!PLAN.connected}>{t("plan.cta")}</button>
               </div>
             </section>
-            <section className="yl-set-sec">
+            <section className="yl-set-sec" data-setgroup="plan">
               <h3 className="yl-set-title"><Icon name="note" size={16}/> {t("set.about")}</h3>
               <div className="yl-set-actions">
                 <button className="yl-addbtn sm" onClick={()=>setHelpOpen(true)}>{t("about.help")}</button>
@@ -10561,7 +10566,8 @@ function App(){
             <button className="yl-tox-emg" onClick={()=>{const m=(activeMember&&activeMember.kind==="pet")?activeMember:petMembers[0];let w="";if(m){const wl=items.filter(x=>x.space===m.id&&x.type==="health"&&x.weight!=null).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).pop();if(wl)w=`${wl.weight}${wl.wunit||"kg"}`;}setToxicEmgForm({what:"",amount:"",when:"",weight:w,symptom:""});setToxicEmgOpen(true);}}><span className="yl-tox-emg-ico">🚑</span><span className="yl-tox-emg-txt"><b>{t("tox.emgTitle")}</b><span>{t("tox.emgSub")}</span></span><Icon name="chevron" size={18}/></button>
             <p className="yl-tox-warn"><Icon name="alert" size={14}/> {t("tox.warn1")}</p>
             <div className="yl-tox-controls">
-              <input className="yl-input sm yl-tox-search" value={toxicQ} onChange={e=>setToxicQ(e.target.value)} placeholder={t("tox.searchPh")}/>
+              <input autoFocus className="yl-input sm yl-tox-search" value={toxicQ} onChange={e=>setToxicQ(e.target.value)} placeholder={t("tox.searchPh")}/>
+              <div className="yl-tox-quick">{[["choco","チョコ"],["grape","ぶどう"],["allium","玉ねぎ"],["xylitol","キシリトール"],["nsaid","痛み止め"],["lily","ユリ"],["battery","電池"]].map(([id,label])=>(<button key={id} type="button" className="yl-tox-qchip" onClick={()=>{setToxicCat("all");setToxicQ(label);setToxicExpanded(id);}}>{label}</button>))}</div>
               <div className="yl-tox-cats">{TOX_CATS.map(c=><button key={c.k} className={"yl-tox-cat"+(toxicCat===c.k?" on":"")} onClick={()=>setToxicCat(c.k)}>{lOf(c)}</button>)}</div>
               <div className="yl-tox-tabs">{[{k:"all",lk:"tox.tabAll"},{k:"dog",lk:"tox.dog"},{k:"cat",lk:"tox.cat"}].map(o=><button key={o.k} className={"yl-tox-tab"+(toxicSp===o.k?" on":"")} onClick={()=>setToxicSp(o.k)}>{t(o.lk)}</button>)}</div>
             </div>
@@ -10588,7 +10594,7 @@ function App(){
                     <span className="yl-tox-name">{tx.name}{tx.species!=="both"&&<span className="yl-tox-sp">{tx.species==="dog"?t("tox.dog"):t("tox.cat")}</span>}</span>
                     <Icon name="chevron" size={16} className={open?"yl-rot90":""}/>
                   </button>
-                  <p className="yl-tox-lead">{tx.toxic}</p>
+                  {(open||q)&&<p className="yl-tox-lead">{tx.toxic}</p>}
                   {open&&<div className="yl-tox-detail">
                     <div className="yl-tox-d"><h4>{t("tox.secSymptoms")}</h4><p>{tx.symptoms.join("・")}</p></div>
                     <div className="yl-tox-d"><h4>{t("tox.secOnset")}</h4><p>{tx.onset}</p></div>
