@@ -1769,8 +1769,11 @@ const CARE_CYCLE={vaccine:"yearly",rabies:"yearly",filaria:"monthly",trim:"month
 // 実効周期：明示の repeat を優先、無ければケア種別の既定周期。
 function effRepeat(x){if(!x)return"none";if(x.repeat&&x.repeat!=="none")return x.repeat;if(x.type==="care")return CARE_CYCLE[x.careKind]||"none";return"none";}
 const isCyclic=(x)=>effRepeat(x)!=="none";
-// 「期限切れ(赤)」は、周期があり・未完了・前回(期限)を過ぎたものだけ。状態として持たず毎回計算する。
-function isOverdue(x){return !!(x&&!x.done&&isCyclic(x)&&x.dueDate&&daysUntil(x.dueDate)<0);}
+// やり残しとして残すのは「やらないと困ること」だけ：周期のあるケア（お薬・ワクチン・習い事等）と
+// 重要ケア（通院・健診等）。友達との予定や美容室など単発の予定は、日付が過ぎたら終わった扱いにして
+// やり残しに残さない（2026-12-31 Kao指摘）。状態として持たず毎回計算する。
+const mustCarryOver=(x)=>!!(x&&(isCyclic(x)||(x.careKind&&HIGH_KINDS.has(x.careKind))));
+function isOverdue(x){return !!(x&&!x.done&&mustCarryOver(x)&&x.dueDate&&daysUntil(x.dueDate)<0);}
 // 種別ごとのアイコン候補（正面顔・ゆるいトーンで統一。各配列の先頭が既定選択）。
 const SPECIES_EMOJIS={
   dog:["🐶","🐕","🐩"],
@@ -4207,7 +4210,7 @@ function App(){
   // 大切な情報トレイの開閉
   const[trayOpen,setTrayOpen]=useState(false);
   // ホーム「記録」層の開閉（低頻度の情報は既定で畳む）
-  const[searchOpen,setSearchOpen]=useState(false);const[familyOpen,setFamilyOpen]=useState(false);const[emgSheetOpen,setEmgSheetOpen]=useState(false);const[setGroup,setSetGroup]=useState("daily");
+  const[searchOpen,setSearchOpen]=useState(false);const[visConfirmId,setVisConfirmId]=useState(null);const[familyOpen,setFamilyOpen]=useState(false);const[emgSheetOpen,setEmgSheetOpen]=useState(false);const[setGroup,setSetGroup]=useState("daily");
   // 人/ペット/わたし画面の表示セグメント（見せ方だけ：today/record/info。データは共通）
   const[personSeg,setPersonSeg]=useState(()=>{try{return localStorage.getItem("loalife-personseg")||"record";}catch(e){return"record";}});
   const[secPageIdx,setSecPageIdx]=useState(0); // 詳細ページ：左右スワイプで切り替える項目の現在位置
@@ -6725,6 +6728,22 @@ function App(){
     if(updated&&updated.cardId&&updated.cardPublic&&fireUser)publishCard(updated).catch(()=>{});
     setEditingId(null);
   };
+  // 家族共有モーダルの「共有の状態」から直接切り替える。公開範囲が広がる方向（自分のみ→家族に見せる）は
+  // 誤タップ防止に確認を挟む。反映はプロフィール保存と同じ経路（persist＋Firestore＋写真の後始末）。
+  const toggleMemberVis=(m)=>{
+    if(!m)return;
+    const cur=visOf(m);
+    if(cur==="private"&&visConfirmId!==m.id){setVisConfirmId(m.id);return;}
+    setVisConfirmId(null);
+    const nextVis=cur==="household"?"private":"household";
+    const next=members.map(x=>x.id===m.id?{...x,visibility:nextVis}:x);
+    persist(next,items);
+    const updated=next.find(x=>x.id===m.id);
+    if(updated)saveMemberToFs(updated).catch(()=>{});
+    if(updated&&household&&fireUser&&nextVis!=="household")deleteAllPhotosFromFs(m.id).catch(()=>{});
+    if(updated&&updated.cardId&&updated.cardPublic&&fireUser)publishCard(updated).catch(()=>{});
+    showFlash(nextVis==="household"?t("vis.shared"):t("vis.private"));
+  };
   // 写真アイコンを選ぶ（編集フォーム内）。IDBに保存して editAvatar にセット
   const pickAvatar=async(e)=>{
     const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
@@ -7204,6 +7223,14 @@ function App(){
     if(todayHasCond(sp)){showFlash(t("toast.alreadyRecorded"));return;}
     const rec={id:"dy"+Date.now(),space:sp,type:"diary",date:todayIso,energy:"genki",createdAt:Date.now()};
     persist(members,[...items,rec]);saveItemToFs(rec).catch(()=>{});
+    showFlash(t("toast.recordedWell"));
+  };
+  // 全員まとめて「今日も元気」を1タップで記録（未記録のメンバーだけ）。
+  const quickHealthyAll=(spaceIds)=>{
+    const targets=(spaceIds||[]).filter(sp=>!todayHasCond(sp));
+    if(targets.length===0)return;
+    const recs=targets.map((sp,i)=>({id:"dy"+Date.now()+"_"+i,space:sp,type:"diary",date:todayIso,energy:"genki",createdAt:Date.now()}));
+    persist(members,[...items,...recs]);recs.forEach(r=>saveItemToFs(r).catch(()=>{}));
     showFlash(t("toast.recordedWell"));
   };
   // --- 大切な情報カード（緊急連絡先・アレルギー/禁忌・病院メモ）。写真も保存可 ---
@@ -7928,8 +7955,8 @@ function App(){
     const todos=[];
     live.forEach(x=>{
       if(x.done)return;
-      if(x.type==="routine"){if(x.doneDate!==todayIso)todos.push({key:x.id,emoji:x.emoji||"⏰",title:x.title,space:x.space,time:x.time,tag:x.time||"今日",pri:2});return;}
-      if(x.dueDate&&!bombSet.has(x.id)){const d=daysUntil(x.dueDate);if(d<=0)todos.push({key:x.id,emoji:x.emoji||"•",title:x.title,space:x.space,time:x.time,tag:d<0?"やり残し":"今日",pri:d<0?0:1});}
+      if(x.type==="routine"){if(x.doneDate!==todayIso)todos.push({key:x.id,emoji:x.emoji||"⏰",title:x.title,space:x.space,time:x.time,tag:x.time?null:"今日",pri:1});return;}
+      if(x.dueDate&&!bombSet.has(x.id)){const d=daysUntil(x.dueDate);if(d===0)todos.push({key:x.id,emoji:x.emoji||"•",title:x.title,space:x.space,time:x.time,tag:x.time?null:"今日",pri:1});else if(d<0&&mustCarryOver(x))todos.push({key:x.id,emoji:x.emoji||"•",title:x.title,space:x.space,time:x.time,tag:"やり残し",pri:0});}
     });
     todos.sort((a,b)=>a.pri-b.pri||((a.time||"99")<(b.time||"99")?-1:1));
     // 直近の予定（明日〜7日・爆弾/ルーティン除く）は別枠で薄く表示。今日リストには混ぜない。
@@ -7939,13 +7966,7 @@ function App(){
     return{bombs,todos,upcoming};
   },[items,todayIso,memorialIds]);
 
-  // 今日やることを「誰の」でまとめる（横断表示）。自分→登録メンバー順。既存の space をそのまま利用。
-  const todayByMember=useMemo(()=>{
-    const groups={};
-    homeData.todos.forEach(t=>{(groups[t.space]=groups[t.space]||[]).push(t);});
-    const order=["me",...members.map(m=>m.id)];
-    return order.filter(sp=>groups[sp]&&groups[sp].length).map(sp=>({space:sp,av:spaces.find(s=>s.id===sp)||null,name:nameOf(sp)||"わたし",todos:groups[sp]}));
-  },[homeData.todos,members,spaces]);
+  // 今日やることはメンバーで分けず、時刻順に1列で並べる（誰の予定かは行内の小さい写真・名前で示す）。
   // ── 記録者表示＋家族フィード ──
   // 自分の表示名（記録者スタンプ・名前解決の基準）。「わたし」の名前→アカウント名の順。
   const myDisplayName=(meName&&meName.trim())||(fireUser&&fireUser.displayName)||"";
@@ -8531,7 +8552,7 @@ function App(){
               {sitterUids.length>0&&(<div style={{marginTop:10}}><p className="yl-share-members-title">{t("sitter.activeTitle")}</p>{sitterUids.map(uid=>{const e=sitters[uid];const expMs=e&&e.expiresAt&&typeof e.expiresAt.toMillis==="function"?e.expiresAt.toMillis():0;return(<div key={uid} className="yl-share-member-row"><span className="yl-share-member-name">{(e.memberIds||[]).map(id=>{const m=members.find(x=>x.id===id);return m?m.name:id;}).join("、")} ・ {e.canWrite?t("sitter.canWrite"):t("sitter.viewOnly")}{expMs?" ・ "+t("sitter.untilLine",{date:fmtDate(iso(new Date(expMs)))}):""}</span>{isOwner&&<button className="yl-health-del" style={{position:"static"}} onClick={()=>removeSitterUid(uid)}>{t("share.removeBtn")}</button>}</div>);})}</div>)}
             </div>);})()}
           {fsSubError&&(<div className="yl-share-syncerr"><p className="yl-share-syncerr-text">{t("share.syncError")}</p><button className="yl-btn-ghost sm" onClick={retryFsSync}>{t("share.retry")}</button></div>)}
-          {(()=>{const list=members.filter(m=>m&&m.id!=="me");return list.length>0&&(<div className="yl-share-members"><p className="yl-share-members-title">{t("share.memberListTitle")}</p>{list.map(m=>(<div key={m.id} className="yl-share-member-row"><span className="yl-share-member-name">{memberEmojiOf(m)} {m.name}</span><span className={"yl-pill vis"+(visOf(m)==="private"?" private":"")}>{visOf(m)==="private"?t("vis.private"):t("vis.shared")}</span></div>))}</div>);})()}
+          {(()=>{const list=members.filter(m=>m&&m.id!=="me");return list.length>0&&(<div className="yl-share-members"><p className="yl-share-members-title">{t("share.memberListTitle")}</p>{list.map(m=>{const priv=visOf(m)==="private";const confirming=visConfirmId===m.id;return(<div key={m.id} className="yl-share-member-row"><span className="yl-share-member-name">{memberEmojiOf(m)} {m.name}</span>{confirming?(<span className="yl-vis-confirm"><span className="yl-vis-confirm-q">{t("share.visConfirmQ",{name:m.name})}</span><button type="button" className="yl-pill vis yl-vis-btn" onClick={()=>toggleMemberVis(m)}>{t("vis.showFamily")}</button><button type="button" className="yl-pill vis private yl-vis-btn" onClick={()=>setVisConfirmId(null)}>{t("common.cancel")}</button></span>):(<button type="button" className={"yl-pill vis yl-vis-btn"+(priv?" private":"")} onClick={()=>toggleMemberVis(m)} aria-pressed={!priv} title={priv?t("vis.titlePrivate"):t("vis.titleShared")}>{priv?<><Icon name="shield" size={11}/> {t("vis.private")}</>:<><Icon name="users" size={11}/> {t("vis.shared")}</>}<span aria-hidden="true">›</span></button>)}</div>);})}</div>);})()}
           {hasLocalMembers&&(<div className="yl-share-push"><p className="yl-share-desc">{t("share.pushDesc")}</p><button className="yl-btn-primary" onClick={manualPushLocal} disabled={fsPushBusy}>{t("share.pushLocal")}</button></div>)}
           <div className="yl-modal-btns">
             <button className="yl-modal-cancel" onClick={()=>setShowShareModal(false)}>{t("common.close")}</button>
@@ -8874,27 +8895,19 @@ function App(){
                     <h2 className="yl-sec-title" style={{marginBottom:0}}>{t("home.todayTodos")}</h2>
                     <button className="yl-cal-export" onClick={()=>shareOrDownloadIcal(generateIcal(items,members,meEmoji,meName,meSkinTone))} title={t("a11y.exportCal")}><Icon name="calendar" size={14}/> {t("home.export")}</button>
                   </div>
-                  {/* 「誰の」でまとめて横断表示。チェックで完了（種別ごとの既存ハンドラへ）。 */}
-                  {todayByMember.map(g=>(
-                    <div key={g.space} className="yl-todo-group">
-                      <button className="yl-todo-ghead" onClick={()=>{setTab(g.space);setPersonSeg("manage");}}>
-                        {g.av?avatarNode(g.av,"xs"):<span className="yl-todo-gemoji">👤</span>}
-                        <span className="yl-todo-gname">{g.name}</span>
-                        <span className="yl-todo-gcount">{g.todos.length}</span>
-                      </button>
-                      <ul className="yl-todo-list">
-                        {g.todos.slice(0,5).map(t=>(
-                          <li key={t.key} className="yl-todo-item">
-                            <button className="yl-check" onClick={()=>completeHomeTask(t.key)} aria-label={tr(APP_LANG,"a11y.markDone")}><svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></button>
-                            <span className="yl-todo-emoji"><Icon name={guessIcon(t.title)} size={16}/></span>
-                            <span className="yl-todo-body" onClick={()=>{setTab(g.space);setPersonSeg("manage");}}><span className="yl-todo-text">{t.title}{t.time&&<span className="yl-todo-time"> {t.time}</span>}</span></span>
-                            <span className={"yl-todo-tag"+(t.pri===0?" over":"")}>{locTag(t.tag)}</span>
-                          </li>
-                        ))}
-                        {g.todos.length>5&&<li className="yl-todo-more2" onClick={()=>{setTab(g.space);setPersonSeg("manage");}}>{t("home.moreCount",{n:g.todos.length-5})}</li>}
-                      </ul>
-                    </div>
-                  ))}
+                  {/* 時刻順に1列。時刻は左に1か所だけ、誰の予定かは小さい写真・名前で。 */}
+                  <ul className="yl-todo-list">
+                    {homeData.todos.slice(0,8).map(td=>{const av=spaces.find(sp=>sp.id===td.space)||null;return(
+                      <li key={td.key} className="yl-todo-item">
+                        <button className="yl-check" onClick={()=>completeHomeTask(td.key)} aria-label={tr(APP_LANG,"a11y.markDone")}><svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></button>
+                        <span className="yl-todo-clock">{td.time||""}</span>
+                        <span className="yl-todo-emoji"><Icon name={guessIcon(td.title)} size={16}/></span>
+                        <span className="yl-todo-body" onClick={()=>{setTab(td.space);setPersonSeg("manage");}}><span className="yl-todo-text">{td.title}</span><span className="yl-todo-who">{av?avatarNode(av,"xs"):null}{nameOf(td.space)||t("common.me")}</span></span>
+                        {td.tag&&<span className={"yl-todo-tag"+(td.pri===0?" over":"")}>{locTag(td.tag)}</span>}
+                      </li>
+                    );})}
+                    {homeData.todos.length>8&&<li className="yl-todo-more2">{t("home.moreCount",{n:homeData.todos.length-8})}</li>}
+                  </ul>
                 </section>
               )}
               {homeData.bombs.length>0&&(
@@ -8925,18 +8938,23 @@ function App(){
                   </ul>
                 </section>
               )}
-              {/* ワンタップ記録：今日まだ体調記録が無いメンバーを、押すだけで完了できる導線 */}
-              {(()=>{const need=homeSpaces.filter(s=>!todayHasCond(s.id));return need.length>0&&(
+              {/* 今日の調子：横スクロールのコンパクトな列＋全員一括。未記録は白地、記録済みは茶色でひと目で分かる。 */}
+              {(()=>{const list=homeSpaces.filter(s=>!s.memorial);const need=list.filter(s=>!todayHasCond(s.id));return list.length>0&&(
                 <section className="yl-quickcond">
-                  <p className="yl-quickcond-label">{t("home.quickCond")}</p>
+                  <div className="yl-quickcond-head">
+                    <p className="yl-quickcond-label">{t("home.quickCond")}</p>
+                    {need.length>1&&<button className="yl-quickcond-all" onClick={()=>quickHealthyAll(need.map(s=>s.id))}><Icon name="check" size={14}/> {t("home.quickCondAll")}</button>}
+                  </div>
                   <ul className="yl-quickcond-list">
-                    {need.map(s=>(
-                      <li key={s.id} className="yl-quickcond-item">
-                        <span className="yl-quickcond-emoji">{avatarNode(s,"sm")}</span>
-                        <span className="yl-quickcond-name">{s.name}</span>
-                        <button className="yl-quickcond-btn" onClick={()=>quickHealthy(s.id)}><Icon name="check" size={15}/> {t("home.quickCondBtn")}</button>
+                    {list.map(s=>{const done=todayHasCond(s.id);return(
+                      <li key={s.id}>
+                        <button className={"yl-quickcond-chip"+(done?" done":"")} onClick={()=>{if(!done)quickHealthy(s.id);}} aria-pressed={done} aria-label={s.name+" "+(done?t("home.quickCondDone"):t("home.quickCondBtn"))}>
+                          {avatarNode(s,"sm")}
+                          <span className="yl-quickcond-name">{s.name}</span>
+                          <span className="yl-quickcond-state">{done?<><Icon name="check" size={12}/> {t("home.quickCondDone")}</>:t("home.quickCondBtn")}</span>
+                        </button>
                       </li>
-                    ))}
+                    );})}
                   </ul>
                 </section>
               );})()}
@@ -8954,8 +8972,10 @@ function App(){
               
             </div>
 
-            <button className="yl-cal-exportall" onClick={()=>setCalCatsOpen(true)}><Icon name="tag" size={16}/> {t("calcat.manage")}</button>
-            <button className="yl-cal-exportall" onClick={()=>shareOrDownloadIcal(generateIcal(items,members,meEmoji,meName,meSkinTone))}><Icon name="download" size={16}/> {t("cal.exportIcs")}</button>
+            <div className="yl-cal-tools">
+              <button className="yl-cal-exportall" onClick={()=>setCalCatsOpen(true)}><Icon name="tag" size={16}/> {t("calcat.manage")}</button>
+              <button className="yl-cal-exportall" onClick={()=>shareOrDownloadIcal(generateIcal(items,members,meEmoji,meName,meSkinTone))}><Icon name="download" size={16}/> {t("cal.exportIcs")}</button>
+            </div>
             <p className="yl-foot" style={{marginTop:8}}>{t("cal.foot")}</p>
           </div>
         ):tab==="settings"?(
@@ -10166,7 +10186,25 @@ function App(){
         <div className="yl-help-ov" onClick={()=>setSearchOpen(false)}>
           <div className="yl-help-page" onClick={e=>e.stopPropagation()}>
             <div className="yl-help-head"><h2 className="yl-help-title"><Icon name="search" size={18}/> {t("search.title")}</h2><button className="yl-help-close" onClick={()=>setSearchOpen(false)} aria-label={t("common.close")}>×</button></div>
-            {members.length>0&&(<section className="yl-search"><p className="yl-vsy-title">{t("search.title")}</p><div className="yl-search-row"><IMEInput className="yl-input sm" value={searchQ} onChange={setSearchQ} placeholder={t("search.ph")}/><select className="yl-input sm" value={searchType} onChange={e=>setSearchType(e.target.value)} aria-label={t("search.title")}><option value="all">{t("search.all")}</option>{["feed","walk","health","diary","care","toilet","expense","memory"].map(tp=><option key={tp} value={tp}>{t("rectype."+tp)||tp}</option>)}</select><input type="date" className="yl-input sm" value={searchDate} onChange={e=>setSearchDate(e.target.value)} aria-label={t("search.title")}/></div>{(searchQ||searchType!=="all"||searchDate)&&(()=>{const q=searchQ.trim().toLowerCase();const res=items.filter(x=>{if(searchType!=="all"&&x.type!==searchType)return false;const d=x.date||x.dueDate||(x.start?iso(new Date(x.start)):"");if(searchDate&&d!==searchDate)return false;if(q&&!JSON.stringify([x.title,x.note,x.foodName]).toLowerCase().includes(q))return false;return true;}).sort((x,y)=>((y.date||y.dueDate||"").localeCompare(x.date||x.dueDate||""))).slice(0,20);return res.length?(<ul className="yl-search-list">{res.map(x=>(<li key={x.id}><button type="button" className="yl-search-item" onClick={()=>{setSearchOpen(false);setTab(x.space);setMemberSel(x.space);setPersonSeg("record");}}><span>{x.date||x.dueDate||""}</span><span>{nameOf(x.space)}</span><span>{x.title||x.foodName||x.type}</span></button></li>))}</ul>):<p className="yl-set-desc">{t("search.none")}</p>;})()}</section>)}
+            {members.length>0&&(<section className="yl-search">
+              <p className="yl-search-hint">{t("search.hint")}</p>
+              <div className="yl-search-row">
+                <label className="yl-search-field"><span>{t("search.keyword")}</span><IMEInput className="yl-input sm" value={searchQ} onChange={setSearchQ} placeholder={t("search.ph")}/></label>
+                <label className="yl-search-field"><span>{t("search.type")}</span><select className="yl-input sm" value={searchType} onChange={e=>setSearchType(e.target.value)}><option value="all">{t("search.all")}</option>{["feed","walk","health","diary","care","toilet","expense","memory"].map(tp=><option key={tp} value={tp}>{t("rectype."+tp)||tp}</option>)}</select></label>
+                <label className="yl-search-field"><span>{t("exp.dateLabel")}</span><span className="yl-search-datewrap"><input type="date" className="yl-input sm" value={searchDate} onChange={e=>setSearchDate(e.target.value)}/>{searchDate&&<button type="button" className="yl-search-clear" onClick={()=>setSearchDate("")} aria-label={t("common.close")}>×</button>}</span></label>
+              </div>
+              {(()=>{const searching=!!(searchQ||searchType!=="all"||searchDate);const q=searchQ.trim().toLowerCase();
+                const dateOf=x=>x.date||x.dueDate||(x.start?iso(new Date(x.start)):"");
+                const hay=x=>[x.title,x.note,x.foodName,x.place,x.location,x.hospital,x.body,x.brand,x.shop,x.category].filter(v=>typeof v==="string").join(" ").toLowerCase();
+                const pool=items.filter(x=>dateOf(x));
+                const res=(searching?pool.filter(x=>{if(searchType!=="all"&&x.type!==searchType)return false;if(searchDate&&dateOf(x)!==searchDate)return false;if(q&&!hay(x).includes(q))return false;return true;}):pool)
+                  .sort((x,y)=>dateOf(y).localeCompare(dateOf(x))).slice(0,searching?20:5);
+                if(searching&&res.length===0)return <p className="yl-set-desc">{t("search.none")}</p>;
+                return(<>
+                  {!searching&&res.length>0&&<p className="yl-search-recent">{t("search.recent")}</p>}
+                  <ul className="yl-search-list">{res.map(x=>{const av=spaces.find(sp=>sp.id===x.space)||null;return(<li key={x.id}><button type="button" className="yl-search-item" onClick={()=>{setSearchOpen(false);setTab(x.space);setMemberSel(x.space);setPersonSeg("record");}}><span className="yl-search-date">{dateOf(x)}</span>{av?avatarNode(av,"xs"):null}<span className="yl-search-main"><span className="yl-search-title">{x.title||x.foodName||t("rectype."+x.type)||x.type}</span><span className="yl-search-who">{nameOf(x.space)||t("common.me")} ・ {t("rectype."+x.type)||x.type}</span></span><span className="yl-search-chev" aria-hidden="true">›</span></button></li>);})}</ul>
+                </>);})()}
+            </section>)}
           </div>
         </div>
       )}
