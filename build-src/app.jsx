@@ -821,7 +821,7 @@ const PetCardView=({state,data,lang,onStart,friendSaved,existing,showHomeHint,on
           {d.caution&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel"><Icon name="alert" size={14}/> {tr(lang,"card.caution")}</p><p className="yl-petpage-sectext">{d.caution}</p></div>}
           {d.lostSituation&&<div className="yl-lost-info"><p><b>{tr(lang,"lost.situationTitle")}</b> {d.lostSituation}</p></div>}
           {d.lostPlea&&<div className="yl-lost-plea"><span className="yl-lost-plea-mark" aria-hidden="true"><Icon name="alert" size={16}/></span><span className="yl-lost-plea-txt">{pleaTextFor(d.lostPlea,lang)}</span></div>}
-          {(d.lostContact||d.lostOwner||(Array.isArray(d.lostSns)&&d.lostSns.length>0))&&<div className="yl-lost-contact"><p className="yl-lost-contactlabel">{tr(lang,"petpage.lostContactLabel")}</p>{d.lostOwner&&<p className="yl-lost-owner">{tr(lang,"lost.ownerNameLine",{name:d.lostOwner})}</p>}{d.lostContact&&(isPhoneLike(d.lostContact)?<a className="yl-lost-call" href={telHref(d.lostContact)}>{d.lostContact}</a>:<p className="yl-lost-contacttext">{d.lostContact}</p>)}{Array.isArray(d.lostSns)&&d.lostSns.length>0&&<div className="yl-lost-snsrow">{d.lostSns.map((s,i)=>(<a key={i} className="yl-sns-btn lostsns" href={s.href} target="_blank" rel="noreferrer">{lostSnsLabel(s.kind)}{s.kind!=="youtube"?" "+s.text:""}</a>))}</div>}</div>}
+          {(d.lostContact||d.lostOwner||(Array.isArray(d.lostSns)&&d.lostSns.length>0))&&<div className="yl-lost-contact"><p className="yl-lost-contactlabel">{tr(lang,"petpage.lostContactLabel")}</p>{d.lostOwner&&<p className="yl-lost-owner">{d.name?tr(lang,"lost.ownerNameLine",{pet:d.name,name:d.lostOwner}):d.lostOwner}</p>}{d.lostContact&&(isPhoneLike(d.lostContact)?<a className="yl-lost-call" href={telHref(d.lostContact)}>{d.lostContact}</a>:<p className="yl-lost-contacttext">{d.lostContact}</p>)}{Array.isArray(d.lostSns)&&d.lostSns.length>0&&<div className="yl-lost-snsrow">{d.lostSns.map((s,i)=>(<a key={i} className="yl-sns-btn lostsns" href={s.href} target="_blank" rel="noreferrer">{lostSnsLabel(s.kind)}{s.kind!=="youtube"?" "+s.text:""}</a>))}</div>}</div>}
           {ctaBlock}
         </div>
       </div>
@@ -1028,11 +1028,8 @@ const LostPosterView=({state,data,lang,onStart,existing,showHomeHint,onLang,onRe
           <div className="yl-lost-plea"><span className="yl-lost-plea-mark" aria-hidden="true"><Icon name="alert" size={16}/></span><span className="yl-lost-plea-txt">{pleaTextFor(d.pleaKey,lang)}</span></div>
           <div className="yl-lost-contact">
             <p className="yl-lost-clabel">{tr(lang,"lost.contactPlea")}</p>
-            {d.ownerName&&<p className="yl-lost-cnum">{tr(lang,"lost.ownerNameLine",{name:d.ownerName})}</p>}
-            {contacts.length?contacts.map((c,i)=>isPhoneLike(c.body)
-              ? <a key={i} className="yl-lost-telbtn" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>{c.title&&<span className="yl-lost-tellabel">{c.title}</span>}<span className="yl-lost-telrow"><span className="yl-lost-telic" aria-hidden="true"><Icon name="phone" size={16}/></span><span className="yl-lost-telnum">{fmtJPPhone(c.body)}</span></span></a>
-              : <p key={i} className="yl-lost-cnum">{c.title}：{c.body}</p>
-            ):null}
+            {d.ownerName&&<p className="yl-lost-ownername">{d.name?tr(lang,"lost.ownerNameLine",{pet:d.name,name:d.ownerName}):d.ownerName}</p>}
+            {contacts.length?contacts.map((c,i)=>(<ContactPhones key={i} title={c.title} body={c.body}/>)):null}
             {Array.isArray(d.sns)&&d.sns.map((s,i)=>(<p key={"sns"+i} className="yl-lost-cnum"><a className="yl-lost-snslink" href={s.href} target="_blank" rel="noreferrer">{lostSnsLabel(s.kind)}：{s.text}</a></p>))}
           </div>
           <p className="yl-lost-foot"><span className="yl-lost-foot-note">{tr(lang,"lost.footNote")}</span><span className="yl-lost-foot-meta">{tr(lang,"brand.footer")} · {BRAND_HOST}</span></p>
@@ -2091,6 +2088,47 @@ const MON_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov",
 const fmtMonthDay=(s)=>{if(!s||typeof s!=="string")return"";const[,m,d]=s.split("-").map(Number);return`${m}月${d}日`;};
 const mmdd=(s)=>s?s.slice(5):""; // "MM-DD"
 const dowOf=(iso)=>{if(!iso)return 0;const[y,m,d]=iso.split("-").map(Number);return new Date(y,m-1,d).getDay();};
+// 日本の祝日（計算式。春分・秋分は1980〜2099年の近似式、振替休日・国民の休日を含む）
+const JP_HOLIDAY_NAMES={
+  newyear:{ja:"元日",en:"New Year's Day",es:"Año Nuevo",zh:"元旦"},
+  coming:{ja:"成人の日",en:"Coming of Age Day",es:"Día de la Mayoría de Edad",zh:"成人日"},
+  foundation:{ja:"建国記念の日",en:"National Foundation Day",es:"Día de la Fundación Nacional",zh:"建国纪念日"},
+  emperor:{ja:"天皇誕生日",en:"Emperor's Birthday",es:"Cumpleaños del Emperador",zh:"天皇诞生日"},
+  equinoxS:{ja:"春分の日",en:"Vernal Equinox Day",es:"Equinoccio de primavera",zh:"春分日"},
+  showa:{ja:"昭和の日",en:"Showa Day",es:"Día de Showa",zh:"昭和日"},
+  constitution:{ja:"憲法記念日",en:"Constitution Day",es:"Día de la Constitución",zh:"宪法纪念日"},
+  greenery:{ja:"みどりの日",en:"Greenery Day",es:"Día del Verdor",zh:"绿之日"},
+  children:{ja:"こどもの日",en:"Children's Day",es:"Día de los Niños",zh:"儿童日"},
+  marine:{ja:"海の日",en:"Marine Day",es:"Día del Mar",zh:"海洋日"},
+  mountain:{ja:"山の日",en:"Mountain Day",es:"Día de la Montaña",zh:"山之日"},
+  respect:{ja:"敬老の日",en:"Respect for the Aged Day",es:"Día del Respeto a los Mayores",zh:"敬老日"},
+  equinoxA:{ja:"秋分の日",en:"Autumnal Equinox Day",es:"Equinoccio de otoño",zh:"秋分日"},
+  sports:{ja:"スポーツの日",en:"Sports Day",es:"Día del Deporte",zh:"体育日"},
+  culture:{ja:"文化の日",en:"Culture Day",es:"Día de la Cultura",zh:"文化日"},
+  labor:{ja:"勤労感謝の日",en:"Labor Thanksgiving Day",es:"Día de Acción de Gracias Laboral",zh:"劳动感谢日"},
+  substitute:{ja:"振替休日",en:"Substitute Holiday",es:"Feriado sustituto",zh:"补休日"},
+  citizens:{ja:"国民の休日",en:"Citizens' Holiday",es:"Feriado ciudadano",zh:"国民休息日"},
+};
+const jpHolidayCache={};
+const jpHolidaysOfYear=(y)=>{
+  if(jpHolidayCache[y])return jpHolidayCache[y];
+  const map={};const key=(m,d)=>y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+  const nthMon=(m,n)=>{const first=new Date(y,m-1,1).getDay();return 1+((8-first)%7)+(n-1)*7;};
+  const put=(m,d,k)=>{map[key(m,d)]=k;};
+  put(1,1,"newyear");put(1,nthMon(1,2),"coming");put(2,11,"foundation");put(2,23,"emperor");
+  put(3,Math.floor(20.8431+0.242194*(y-1980)-Math.floor((y-1980)/4)),"equinoxS");
+  put(4,29,"showa");put(5,3,"constitution");put(5,4,"greenery");put(5,5,"children");
+  put(7,nthMon(7,3),"marine");put(8,11,"mountain");put(9,nthMon(9,3),"respect");
+  put(9,Math.floor(23.2488+0.242194*(y-1980)-Math.floor((y-1980)/4)),"equinoxA");
+  put(10,nthMon(10,2),"sports");put(11,3,"culture");put(11,23,"labor");
+  const dayMs=86400000;const toIso=(dt)=>dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");
+  // 国民の休日：祝日に挟まれた平日
+  Object.keys(map).slice().forEach(k=>{const[y2,m2,d2]=k.split("-").map(Number);const mid=new Date(y2,m2-1,d2+1);const after=new Date(y2,m2-1,d2+2);if(mid.getFullYear()===y&&mid.getDay()!==0&&!map[toIso(mid)]&&map[toIso(after)])map[toIso(mid)]="citizens";});
+  // 振替休日：日曜の祝日の翌日以降の最初の平日
+  Object.keys(map).slice().forEach(k=>{const[y2,m2,d2]=k.split("-").map(Number);if(new Date(y2,m2-1,d2).getDay()!==0)return;let dt=new Date(y2,m2-1,d2+1);while(map[toIso(dt)])dt=new Date(dt.getTime()+dayMs);if(dt.getFullYear()===y)map[toIso(dt)]="substitute";});
+  jpHolidayCache[y]=map;return map;
+};
+const jpHoliday=(iso,lang)=>{if(!iso)return null;const y=Number(iso.slice(0,4));const k=jpHolidaysOfYear(y)[iso];if(!k)return null;const n=JP_HOLIDAY_NAMES[k];return n?(n[lang]||n.en):null;};
 // CSV・表示用の繰り返しラベル（日本語固定。画面表示は repeatTextOf を使う）
 const repeatCsvLabel=(x)=>{if(!x||!x.repeat||x.repeat==="none")return"";if(x.repeat==="weekly"){const days=repeatDaysOf(x);if(days){if(days.length===5&&REPEAT_WEEKDAYS.every(d=>days.indexOf(d)>=0))return"平日のみ";if(days.length===2&&REPEAT_WEEKEND.every(d=>days.indexOf(d)>=0))return"週末のみ";return"毎週 "+days.map(d=>WEEKDAYS_JA[d]).join("・");}return"毎週";}return(REPEATS.find(r=>r.key===x.repeat)||{}).label||"";};
 // 写真は複数可。新形式は item.photos=[id...]、旧形式は photo:true（IDBキーは photo:<item.id>）。
@@ -2286,7 +2324,7 @@ function calcFoodAmount(species,bw,stageKey,bcs,me){
 const BATCH_ACTIONS=[{title:"ごはん",emoji:"🍚",lkey:"batch.meal"},{title:"お薬",emoji:"💊",lkey:"batch.med"},{title:"散歩",emoji:"🦮",lkey:"batch.walk"},{title:"トイレ",emoji:"🚽",lkey:"batch.toilet"}];
 // 人間のワンタップ記録：ペット用（お散歩・トイレ）ではなく、毎日押す人間向けの日課。
 // 記録先はペットと同じお世話ログ（chore）で、今日の回数・時刻・元に戻すも同じ仕組み。
-const HUMAN_ACTIONS=[BATCH_ACTIONS[0],{title:"運動",emoji:"🏃",lkey:"batch.exercise"},{title:"睡眠",emoji:"🌙",lkey:"batch.sleep"}];
+const HUMAN_ACTIONS=[BATCH_ACTIONS[0],{title:"運動",emoji:"🏃",lkey:"batch.exercise"},{title:"体調",emoji:"❤️",lkey:"batch.cond",cond:true}]; // 体調は「今日も元気」の体調記録（quickHealthy）につなぐ。睡眠の記録先（日記）はそのまま
 const BABY_ACTIONS=[{title:"おむつ替え",emoji:"🧷",lkey:"baby.actDiaper"},{title:"ねんね",emoji:"😴",lkey:"baby.actSleep"},BATCH_ACTIONS[0]];
 // 前回実施日からの経過ラベル（前回いつ？をひと目で）
 // 前回からの経過ラベル。warn 日以上で黄、alert 日以上で赤（しきい値は設定で変更可）。
@@ -3439,6 +3477,9 @@ const TYPE_ICON={work:"briefcase",event:"calendar",social:"users",habit:"repeat"
 const ENERGY_ICON={great:"smileplus",genki:"smile",normal:"meh",low:"frown",bad:"angry",mood_good:"smileplus",mood_ok:"meh",mood_fussy:"frown",mood_cry:"angry"};
 const POOP_DIARY_ICON={good:"check",loose:"droplet",none:"ban",hard:"alert"};
 function Icon({name,size=22,stroke=1.9,className}){const d=ICONS[name];if(!d)return null;return(<svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{__html:d}}/>);}
+// 連絡先表示：1つの欄に複数番号（、区切り等）が入っていても、番号ごとに大きくタップできる形にする。
+const contactPhoneParts=(body)=>String(body||"").split(/[、,，\/\n]/).map(x=>x.trim()).filter(Boolean);
+const ContactPhones=({title,body})=>{const parts=contactPhoneParts(body);const phones=parts.filter(isPhoneLike);if(!phones.length)return(<p className="yl-lost-cnum">{title?title+"：":""}{body}</p>);const rest=parts.filter(x=>!isPhoneLike(x));return(<div className="yl-lost-telgroup">{title&&<p className="yl-lost-tellabel">{title}</p>}{phones.map((ph,i)=>(<a key={i} className="yl-lost-telbtn" href={telHref(ph)}><span className="yl-lost-telrow"><span className="yl-lost-telic" aria-hidden="true"><Icon name="phone" size={18}/></span><span className="yl-lost-telnum">{fmtJPPhone(ph)}</span></span></a>))}{rest.length>0&&<p className="yl-lost-cnum">{rest.join("、")}</p>}</div>);};
 // 絵文字整理（2026-12-31）：保存データの emoji 値は互換のため温存し、表示だけラインアイコン／イニシャルに寄せる。
 const EMOJI_ICON={"🐾":"paw","🐶":"paw","🐕":"paw","🦮":"paw","🐱":"paw","🐈":"paw","🐰":"paw","🐹":"paw","🐤":"paw","🐢":"paw","🐭":"paw","🐷":"paw","🐮":"paw","🐸":"paw","🐴":"paw","🐧":"paw","🐍":"paw","🐠":"paw","🦔":"paw","🦎":"paw","🦜":"paw","👤":"users","👥":"users","👨":"users","👩":"users","👧":"users","👦":"users","🧒":"users","👶":"users","🧑":"users","👵":"users","👴":"users","🧓":"users","🙂":"smile","😊":"smile","😄":"smileplus","🥰":"heart","😎":"smile","🤓":"glasses","🌸":"sparkles","🌺":"sparkles","🌈":"sparkles","⭐":"sparkles","✨":"sparkles","🍀":"sparkles","🎯":"target","🔥":"activity","💫":"sparkles","💊":"pill","🏥":"building","💉":"syringe","🩺":"stethoscope","🦷":"tooth","✂":"scissors","✂️":"scissors","🍚":"utensils","🍽":"utensils","🍽️":"utensils","🥄":"utensils","🍼":"droplet","🦴":"paw","🧹":"sparkles","🛁":"droplet","🚽":"droplet","🪥":"sparkles","💧":"droplet","🌙":"moon","⏰":"clock","🎒":"bag","🧴":"package","🏃":"activity","🏋":"activity","🏋️":"activity","📖":"filetext","📚":"filetext","🧺":"package","🧘":"activity","☕":"coffee","🚶":"activity","🚴":"activity","🏊":"activity","🤸":"activity","🛝":"sparkles","⚽":"activity","🎨":"palette","🦽":"activity","🧷":"package","🧻":"package","🧼":"sparkles","🧽":"sparkles","🩹":"shield","🐟":"utensils","🥫":"package","🧸":"gift","🧶":"package","🧂":"package","📦":"package","⚠":"alert","⚠️":"alert","🚨":"alert","🚫":"ban","📋":"filetext","📅":"calendar","🗓":"calendar","🗓️":"calendar","💼":"briefcase","🍻":"coffee","💪":"activity","🏫":"building","🦟":"bug","🎂":"cake","🎉":"sparkles","📸":"camera","📷":"camera","🎬":"play","🎵":"sparkles","▶":"play","▶️":"play","📞":"phone","☎":"phone","✉":"note","✉️":"note","💖":"heart","❤":"heart","❤️":"heart","🍪":"cake","💇":"scissors","✈":"pin","✈️":"pin","🏷":"tag","🏷️":"tag","💰":"wallet","💳":"wallet","🪪":"filetext","📝":"note","🏖":"sun","🏖️":"sun","⛰":"pin","⛰️":"pin","🗣":"users","🗣️":"users","🍳":"utensils","🎓":"filetext","🎹":"sparkles","🎸":"sparkles","🎤":"sparkles","💍":"heart","👁":"glasses","👁️":"glasses","☀":"sun","☀️":"sun","🌤":"sun","⛅":"sun","☁":"cloudrain","☁️":"cloudrain","🌫":"wind","🌦":"cloudrain","🌧":"cloudrain","⛈":"cloudrain","❄":"snow","❄️":"snow","🌡":"thermometer","🌡️":"thermometer","😮":"wind","🤧":"wind","😷":"shield","🤕":"alert","🥱":"moon","🤮":"alert","🔴":"alert","😤":"angry","🩸":"droplet","😣":"frown","🤢":"frown","😐":"meh","😟":"frown","😕":"meh","😭":"frown","💩":"paw","🪨":"alert","👟":"bag","👂":"users","🪮":"sparkles","🛏":"moon","🛏️":"moon","👕":"bag","⚖":"scale","⚖️":"scale","🪟":"home","🪴":"sparkles","🗑":"trash","🗑️":"trash","🔒":"shield","🛡":"shield","🛡️":"shield","🖨":"printer","🖨️":"printer","🆘":"alert","🚑":"building","🤱":"heart","🖼":"camera","🖼️":"camera","🔔":"bell","💾":"download","📈":"activity","📌":"pin","👌":"check","✅":"check","🟢":"check","🟡":"alert","✒":"pencil","✒️":"pencil","↻":"repeat"};
 const emojiIconName=(e)=>{if(!e)return "paw";const s=String(e).replace(/[\uFE0F\u{1F3FB}-\u{1F3FF}]/gu,"");return EMOJI_ICON[e]||EMOJI_ICON[s]||EMOJI_ICON[[...s][0]]||"sparkles";};
@@ -8716,9 +8757,9 @@ function App(){
                 </button>
                 <p className="yl-homehero-date">{fmtDate(todayIso)} ・ {t("hero.quickFor",{name:pet.name})}{(()=>{const n=recordStreak(items);return n>=2?" ・ "+t("streak.label",{n}):"";})()}</p>
                 <div className="yl-homehero-acts" style={{gridTemplateColumns:`repeat(${acts.length},1fr)`}}>
-                  {acts.map((a,ai)=>{const ch=items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===a.title);const logs=(ch&&Array.isArray(ch.log)?ch.log:[]).filter(ts=>iso(new Date(ts))===todayIso);const n=logs.length||(ch&&ch.lastDone===todayIso?1:0);const last=logs.length?fmtClock(Math.max(...logs)):(n&&ch&&ch.lastDoneTs?fmtClock(ch.lastDoneTs):"");const isNext=n===0&&acts.slice(0,ai).every(b=>{const c2=items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===b.title);return c2&&c2.lastDone===todayIso;});return(<button key={a.title} type="button" className={"yl-homehero-act"+(n>0?" done":"")+(isNext?" next":"")} onClick={()=>batchLog(a,[pet.id])}><span className="yl-homehero-act-label">{n>0?"":""}{t(a.lkey)}</span><span className="yl-homehero-act-sub">{n>0?t("home.todayCountTime",{n,time:last}):t("home.todayNone")}</span></button>);})}
+                  {acts.map((a,ai)=>{const actDone=(b)=>b.cond?todayHasCond(pet.id):(()=>{const c2=items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===b.title);return !!(c2&&c2.lastDone===todayIso);})();const ch=a.cond?null:items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===a.title);const logs=(ch&&Array.isArray(ch.log)?ch.log:[]).filter(ts=>iso(new Date(ts))===todayIso);const n=a.cond?(todayHasCond(pet.id)?1:0):(logs.length||(ch&&ch.lastDone===todayIso?1:0));const last=logs.length?fmtClock(Math.max(...logs)):(n&&ch&&ch.lastDoneTs?fmtClock(ch.lastDoneTs):"");const isNext=n===0&&acts.slice(0,ai).every(actDone);return(<button key={a.title} type="button" className={"yl-homehero-act"+(n>0?" done":"")+(isNext?" next":"")} onClick={()=>a.cond?quickHealthy(pet.id):batchLog(a,[pet.id])}><span className="yl-homehero-act-label">{t(a.lkey)}</span><span className="yl-homehero-act-sub">{a.cond?(n>0?t("home.quickCondDone"):t("home.todayNone")):(n>0?t("home.todayCountTime",{n,time:last}):t("home.todayNone"))}</span></button>);})}
                 </div>
-            {members.length>0&&!sampleMode&&(()=>{const heroPet=(homeSpaces.find(m=>m.id===heroSelId)||homeSpaces.find(m=>m.kind==="pet")||homeSpaces[0]);if(!heroPet)return null;const lw=items.filter(x=>x.space===heroPet.id&&x.type==="health"&&x.weight!=null).sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const lf=items.filter(x=>x.space===heroPet.id&&x.type==="feed").sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const cloneFeed=(src)=>{const rec={...src,id:"q"+Date.now(),date:todayIso,createdAt:Date.now()};delete rec.photo;delete rec.photos;delete rec.byUid;delete rec.byName;delete rec.ownerUid;delete rec.updatedAt;persist(members,[...items,rec]);saveItemToFs(rec).catch(()=>{});beginActionUndo(t("toast.saved"),()=>{persist(members,itemsRef.current.filter(x=>x.id!==rec.id));deleteItemFromFs(rec).catch(()=>{});});};const openWeightInput=()=>{setTab(heroPet.id);setMemberSel(heroPet.id);setPersonSeg("manage");setInputSheet("health");};if(!lw&&!lf)return null;return(<div className="yl-quickrepeat"><span className="yl-quickrepeat-label">{t("quick.title")}</span>{lw&&<button type="button" className="yl-addbtn sm" onClick={openWeightInput}>{t("quick.weight",{v:lw.weight,u:lw.wunit||"kg"})}</button>}{lf&&<button type="button" className="yl-addbtn sm" onClick={()=>cloneFeed(lf)}>{t("quick.feed")}</button>}<button type="button" className="yl-addbtn sm" onClick={()=>batchLog(BATCH_ACTIONS[1],[heroPet.id])}>{t("quick.med")}</button></div>);})()}
+            {members.length>0&&!sampleMode&&(()=>{const heroPet=(homeSpaces.find(m=>m.id===heroSelId)||homeSpaces.find(m=>m.kind==="pet")||homeSpaces[0]);if(!heroPet)return null;const lw=items.filter(x=>x.space===heroPet.id&&x.type==="health"&&x.weight!=null).sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const lf=items.filter(x=>x.space===heroPet.id&&x.type==="feed").sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const cloneFeed=(src)=>{const rec={...src,id:"q"+Date.now(),date:todayIso,createdAt:Date.now()};delete rec.photo;delete rec.photos;delete rec.byUid;delete rec.byName;delete rec.ownerUid;delete rec.updatedAt;persist(members,[...items,rec]);saveItemToFs(rec).catch(()=>{});beginActionUndo(t("toast.saved"),()=>{persist(members,itemsRef.current.filter(x=>x.id!==rec.id));deleteItemFromFs(rec).catch(()=>{});});};const openWeightInput=()=>{setTab(heroPet.id);setMemberSel(heroPet.id);setPersonSeg("manage");setInputSheet("health");};if(!lw&&!lf)return null;return(<div className="yl-quickrepeat"><span className="yl-quickrepeat-label">{t("quick.title")}</span>{lw&&<button type="button" className="yl-addbtn sm" onClick={openWeightInput}>{t("quick.weight")}</button>}{lf&&<button type="button" className="yl-addbtn sm" onClick={()=>cloneFeed(lf)}>{t("quick.feed")}</button>}<button type="button" className="yl-addbtn sm" onClick={()=>batchLog(BATCH_ACTIONS[1],[heroPet.id])}>{t("quick.med")}</button></div>);})()}
 
               </section>);})()}
             {/* 監査バッチ A6: メンバーアバターのショートカット（ホーム上部） */}
@@ -8794,8 +8835,9 @@ function App(){
               onTouchStart={e=>{const t0=e.touches&&e.touches[0];if(t0)calTouchRef.current={x:t0.clientX,y:t0.clientY};}}
               onTouchEnd={e=>{const st=calTouchRef.current;calTouchRef.current=null;if(!st)return;const t1=e.changedTouches&&e.changedTouches[0];if(!t1)return;const dx=t1.clientX-st.x,dy=t1.clientY-st.y;if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.6)return;moveMonth(dx<0?1:-1);}}>
               {calGrid.map((c,i)=>c?(
-                <button key={c.iso} className={"yl-cal-cell"+(c.iso===todayIso?" today":"")+(c.iso===calDay?" sel":"")} aria-label={fmtDate(c.iso)+(c.count>0?" "+c.count:"")} aria-pressed={c.iso===calDay} onClick={()=>{setCalDay(c.iso);setCalRecOpen({});}}>
-                  <span className={"yl-cal-dnum"+(dowOf(c.iso)===0?" sun":dowOf(c.iso)===6?" sat":"")}>{c.d}</span>
+                <button key={c.iso} className={"yl-cal-cell"+(c.iso===todayIso?" today":"")+(c.iso===calDay?" sel":"")+(jpHoliday(c.iso,lang)?" holiday":"")} aria-label={fmtDate(c.iso)+(jpHoliday(c.iso,lang)?" "+jpHoliday(c.iso,lang):"")+(c.count>0?" "+c.count:"")} aria-pressed={c.iso===calDay} onClick={()=>{setCalDay(c.iso);setCalRecOpen({});}}>
+                  <span className={"yl-cal-dnum"+(dowOf(c.iso)===0||jpHoliday(c.iso,lang)?" sun":dowOf(c.iso)===6?" sat":"")}>{c.d}</span>
+                  {jpHoliday(c.iso,lang)&&<span className="yl-cal-holiday">{jpHoliday(c.iso,lang)}</span>}
                   {c.bars&&c.bars.length>0&&(
                     <span className="yl-cal-bars">
                       {c.bars.map(b=><span key={b.key} className="yl-cal-bar" style={{background:b.color}}>{b.label}</span>)}
@@ -8813,7 +8855,7 @@ function App(){
             {calDay&&(
               <section className="yl-cal-day">
                 <div className="yl-cal-day-head">
-                  <h3 className="yl-cal-day-title">{t("cal.dayTitle",{md:(lang==="ja"?fmtMonthDay(calDay):fmtDateLoc(calDay,lang)),wd:weekdaysShort[dowOf(calDay)]})}</h3>
+                  <h3 className="yl-cal-day-title">{t("cal.dayTitle",{md:(lang==="ja"?fmtMonthDay(calDay):fmtDateLoc(calDay,lang)),wd:weekdaysShort[dowOf(calDay)]})}{jpHoliday(calDay,lang)&&<span className="yl-cal-holidaychip">{jpHoliday(calDay,lang)}</span>}</h3>
                   <button className="yl-cal-add" onClick={()=>openLifeNew(calDay,calFilter==="all"?"me":calFilter)}>{t("cal.addRecord")}</button>
                 </div>
                 {dayTimeline.length===0?(
@@ -10537,7 +10579,7 @@ function App(){
               <h2 className="yl-help-title"><Icon name="alert" size={18}/> {t("tox.title")}</h2>
               <button className="yl-help-close" onClick={()=>setToxicOpen(false)}>×</button>
             </div>
-            <button className="yl-tox-emg" onClick={()=>{const m=(activeMember&&activeMember.kind==="pet")?activeMember:petMembers[0];let w="";if(m){const wl=items.filter(x=>x.space===m.id&&x.type==="health"&&x.weight!=null).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).pop();if(wl)w=`${wl.weight}${wl.wunit||"kg"}`;}setToxicEmgForm({what:"",amount:"",when:"",weight:w,symptom:""});setToxicEmgOpen(true);}}><span className="yl-tox-emg-ico">🚑</span><span className="yl-tox-emg-txt"><b>{t("tox.emgTitle")}</b><span>{t("tox.emgSub")}</span></span><Icon name="chevron" size={18}/></button>
+            <button className="yl-tox-emg" onClick={()=>{const m=(activeMember&&activeMember.kind==="pet")?activeMember:petMembers[0];let w="";if(m){const wl=items.filter(x=>x.space===m.id&&x.type==="health"&&x.weight!=null).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).pop();if(wl)w=`${wl.weight}${wl.wunit||"kg"}`;}setToxicEmgForm({what:"",amount:"",when:"",weight:w,symptom:""});setToxicEmgOpen(true);}}><span className="yl-tox-emg-ico"><Icon name="activity" size={22}/></span><span className="yl-tox-emg-txt"><b>{t("tox.emgTitle")}</b><span>{t("tox.emgSub")}</span></span><Icon name="chevron" size={18}/></button>
             <p className="yl-tox-warn"><Icon name="alert" size={14}/> {t("tox.warn1")}</p>
             <div className="yl-tox-controls">
               <input autoFocus className="yl-input sm yl-tox-search" value={toxicQ} onChange={e=>setToxicQ(e.target.value)} placeholder={t("tox.searchPh")}/>
@@ -11684,7 +11726,7 @@ function App(){
                 {notes.map(c=><p key={c.id}><b>{c.title}</b> {c.body}</p>)}
               </div>
               <div className="yl-lost-contact">
-                {contacts.length?["emergency","hospital","insurance"].map(k=>{const g=cards.filter(c=>c.kind===k);return g.length>0?(<div key={k}><p className="yl-lost-clabel">{cardKindLabel(k,activeMember)}</p>{g.map(c=><p key={c.id} className="yl-lost-cnum">{c.title}：{c.body}</p>)}</div>):null;}):<p className="yl-lost-cnum yl-noprint" style={{color:"var(--placeholder)"}}>{t("ecard.contactsEmpty")}</p>}
+                {contacts.length?["emergency","hospital","insurance"].map(k=>{const g=cards.filter(c=>c.kind===k);return g.length>0?(<div key={k}><p className="yl-lost-clabel">{cardKindLabel(k,activeMember)}</p>{g.map(c=>(<ContactPhones key={c.id} title={c.title} body={c.body}/>))}</div>):null;}):<p className="yl-lost-cnum yl-noprint" style={{color:"var(--placeholder)"}}>{t("ecard.contactsEmpty")}</p>}
               </div>
               <button className="yl-lost-editlink yl-noprint" onClick={()=>{setEmergencyCardOpen(false);const tg=activeMember?activeMember.id:"me";setTab(tg);setMemberSel(tg);setPersonSeg("manage");openCardNew("emergency",tg);}}><Icon name="plus" size={13}/> {t("ecard.addInfo")}</button>
             </div>
@@ -11701,6 +11743,7 @@ function App(){
         <div className="yl-overlay" onClick={()=>setLostGuideId(null)}>
           <div className="yl-modal" onClick={e=>e.stopPropagation()}>
             <h3 className="yl-modal-title"><Icon name="alert" size={18}/> {t("rec.lostPoster")}</h3>
+            <p className="yl-modal-body">{t("lost.roleNote")}</p>
             <p className="yl-modal-body">{t("lost.guideBody")}</p>
             <div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setLostGuideId(null)}>{t("common.close")}</button><button className="yl-addbtn modal" onClick={()=>{setLostGuideId(null);openCardScreen(gm);}}>{t("lost.editOnCard")}</button></div>
           </div>
@@ -11733,7 +11776,7 @@ function App(){
         return(
         <div className="yl-overlay" onClick={()=>setLostOpen(false)}>
           <div className="yl-modal vetmodal yl-lostflow" onClick={e=>e.stopPropagation()}>
-            <p className="yl-lostflow-lead yl-noprint">{t("lost.fromCard")}</p>
+            <p className="yl-lostflow-lead yl-noprint"><b>{t("lost.roleNote")}</b><br/>{t("lost.fromCard")}</p>
             <div className={"yl-lost yl-lost-poster"+(found?" found":"")}>
               {found&&<p className="yl-lost-found"><Icon name="check" size={16}/> {t("lost.found")}</p>}
               <p className="yl-lost-head">{isDog?t("lost.headDog"):t("lost.headOther")}</p>
@@ -11761,11 +11804,8 @@ function App(){
               <div className="yl-lost-plea"><span className="yl-lost-plea-mark" aria-hidden="true"><Icon name="alert" size={16}/></span><span className="yl-lost-plea-txt">{pleaTextOf(m)}</span></div>
               <div className="yl-lost-contact">
                 <p className="yl-lost-clabel">{t("lost.contactPlea")}</p>
-                {ownerName&&<p className="yl-lost-cnum">{t("lost.ownerNameLine",{name:ownerName})}</p>}
-                {contacts.map(c=>isPhoneLike(c.body)
-                  ? <a key={c.id} className="yl-lost-telbtn" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>{c.title&&<span className="yl-lost-tellabel">{c.title}</span>}<span className="yl-lost-telrow"><span className="yl-lost-telic" aria-hidden="true"><Icon name="phone" size={16}/></span><span className="yl-lost-telnum">{fmtJPPhone(c.body)}</span></span></a>
-                  : <p key={c.id} className="yl-lost-cnum">{c.title}：{c.body}</p>
-                )}
+                {ownerName&&<p className="yl-lost-ownername">{t("lost.ownerNameLine",{pet:m.name,name:ownerName})}</p>}
+                {contacts.map(c=>(<ContactPhones key={c.id} title={c.title} body={c.body}/>))}
                 {snsRows.map((s,i)=>(<p key={"sns"+i} className="yl-lost-cnum">{lostSnsLabel(s.kind)}：{s.text}</p>))}
                 {!contacts.length&&!ownerName&&!snsRows.length&&<p className="yl-lost-cnum yl-noprint" style={{color:"var(--placeholder)"}}>{t("lost.contactEmpty")}</p>}
               </div>
