@@ -1005,7 +1005,7 @@ const LostPosterView=({state,data,lang,onStart,existing,showHomeHint,onLang,onRe
           {found&&<p className="yl-lost-found"><Icon name="check" size={16}/> {tr(lang,"lost.found")}</p>}
           <p className="yl-lost-head">{isDog?tr(lang,"lost.headDog"):tr(lang,"lost.headOther")}</p>
           {gal.length>0
-            ? <div className={"yl-lost-gallery n"+Math.min(gal.length,4)}>{gal.map((src,i)=>(<span key={i} className="yl-lost-gphoto"><img src={src} alt=""/></span>))}</div>
+            ? <div className={"yl-lost-gallery n"+Math.min(gal.length,4)}>{gal.slice(0,4).map((src,i)=>(<GalleryImg key={i} src={src} name={d.name}/>))}</div>
             : <div className="yl-lost-photo"><span className="yl-lost-emoji">{emoji}</span></div>}
           <p className="yl-lost-name">{d.name||""}{d.nickname?`（${d.nickname}）`:""}</p>
           {featRows.length>0&&<ul className="yl-lost-featlist">{featRows.map((f,i)=>(<li key={i} className="yl-lost-featitem"><span className="yl-lost-featic"><Icon name={f.ic} size={16}/></span><span className="yl-lost-featlabel">{f.label}</span><span className="yl-lost-featval">{f.value}</span></li>))}</ul>}
@@ -3272,6 +3272,8 @@ function frameCanvas(src, W, H, bg){
   return c;
 }
 async function nodeToImageBlob(node, opts={}){
+  // 写真が読み込み途中のまま書き出すと空白になるため、先に全画像のデコードを待つ（最大3秒）。
+  try{await Promise.race([Promise.all([...node.querySelectorAll("img")].map(im=>im.complete&&im.naturalWidth>0?Promise.resolve():(im.decode?im.decode().catch(()=>{}):new Promise(r=>{im.onload=r;im.onerror=r;})))),new Promise(r=>setTimeout(r,3000))]);}catch(e){}
   const sheet=!!opts.sheet; // シート系は2カラムの用紙風にして縦長・余白を抑える
   const story=!!opts.story; // 迷子ポスターはSNS/ストーリー向けに幅広2カラム＋9:16の枠に整える
   let canvas=await html2canvas(node,{
@@ -3285,24 +3287,27 @@ async function nodeToImageBlob(node, opts={}){
       docu.documentElement.setAttribute("data-theme","light");
       if(sheet){const t=docu.querySelector(".yl-vetsum");if(t){t.classList.add("yl-shot");const m=t.closest(".yl-modal");if(m){m.style.maxWidth="none";m.style.width="auto";m.style.padding="0";}}}
       if(story){const t=docu.querySelector(".yl-lost-poster")||docu.querySelector(".yl-lost");if(t){t.classList.add("yl-lost-story");const m=t.closest(".yl-modal");if(m){m.style.maxWidth="none";m.style.width="auto";m.style.padding="0";}}}
-      // object-fit:cover/contain の画像は html2canvas が表示枠へ引き伸ばしてしまうため、
-      // 表示枠の比率に合わせて切り抜いた画像へ差し替える（緊急カード・迷子ポスター・
-      // シート類など、画像書き出し全般の共通処理）。
+      // 写真は <img> のままだと html2canvas が空白で書き出すことがある（src差し替え後の
+      // 読み込み競合）。表示枠に合わせて切り抜いた <canvas> に置き換えて確実に写す。
       try{
-        const liveBySrc={};document.querySelectorAll("img").forEach(li=>{if(li.src&&li.naturalWidth>0&&!liveBySrc[li.src])liveBySrc[li.src]=li;});
-        docu.querySelectorAll("img").forEach(im=>{
+        const liveImgs=[...document.querySelectorAll("img")];
+        const liveBySrc={};liveImgs.forEach(li=>{if(li.src&&li.naturalWidth>0&&!liveBySrc[li.src])liveBySrc[li.src]=li;});
+        [...docu.querySelectorAll("img")].forEach((im,idx)=>{
           try{
-            const live=liveBySrc[im.src];const srcImg=live||im;
+            const live=liveBySrc[im.src]||liveImgs.filter(li=>li.naturalWidth>0)[idx];
+            const srcImg=(live&&live.naturalWidth>0)?live:im;
             const nw=srcImg.naturalWidth||0,nh=srcImg.naturalHeight||0;if(!nw||!nh)return;
-            let fit="";try{const cs=live?window.getComputedStyle(live):(docu.defaultView?docu.defaultView.getComputedStyle(im):null);fit=cs?cs.objectFit||"":"";}catch(e){}
-            if(fit!=="cover"&&fit!=="contain")return;
-            const bw=im.clientWidth||(live?live.clientWidth:0),bh=im.clientHeight||(live?live.clientHeight:0);if(!bw||!bh)return;
-            const boxR=bw/bh,imgR=nw/nh;let sw=nw,sh=nh,sx=0,sy=0;
-            if(fit==="cover"){if(imgR>boxR){sw=Math.max(1,Math.round(nh*boxR));sx=Math.round((nw-sw)/2);}else{sh=Math.max(1,Math.round(nw/boxR));sy=Math.round((nh-sh)/2);}}
-            else{if(imgR>boxR){sh=Math.max(1,Math.round(nw/boxR));sy=Math.round((nh-sh)/2);}else{sw=Math.max(1,Math.round(nh*boxR));sx=Math.round((nw-sw)/2);}}
-            if(sw===nw&&sh===nh)return;
-            const cv=document.createElement("canvas");cv.width=sw;cv.height=sh;const cx=cv.getContext("2d");if(!cx)return;
-            cx.drawImage(srcImg,sx,sy,sw,sh,0,0,sw,sh);im.src=cv.toDataURL("image/png");im.style.objectFit="fill";
+            let fit="";try{const cs=live?window.getComputedStyle(live):null;fit=cs?cs.objectFit||"":"";}catch(e){}
+            const bw=im.clientWidth||(live?live.clientWidth:0)||nw,bh=im.clientHeight||(live?live.clientHeight:0)||nh;
+            const boxR=bw/bh,imgR=nw/nh;let sw=nw,sh=nh,sx=0,sy=0,dw=bw,dh=bh,dx=0,dy=0;
+            if(fit==="contain"){if(imgR>boxR){dh=Math.round(bw/imgR);dy=Math.round((bh-dh)/2);}else{dw=Math.round(bh*imgR);dx=Math.round((bw-dw)/2);}}
+            else if(fit==="cover"||fit===""){if(imgR>boxR){sw=Math.max(1,Math.round(nh*boxR));sx=Math.round((nw-sw)/2);}else{sh=Math.max(1,Math.round(nw/boxR));sy=Math.round((nh-sh)/2);}}
+            const cv=docu.createElement("canvas");
+            cv.width=Math.max(1,Math.round(bw*2));cv.height=Math.max(1,Math.round(bh*2));
+            const cx=cv.getContext("2d");if(!cx)return;
+            cx.drawImage(srcImg,sx,sy,sw,sh,dx*2,dy*2,dw*2,dh*2);
+            cv.className=im.className;cv.setAttribute("style",(im.getAttribute("style")||"")+";width:100%;height:100%;display:block;");
+            if(im.parentNode)im.parentNode.replaceChild(cv,im);
           }catch(e){}
         });
       }catch(e){}
@@ -3479,6 +3484,10 @@ const POOP_DIARY_ICON={good:"check",loose:"droplet",none:"ban",hard:"alert"};
 function Icon({name,size=22,stroke=1.9,className}){const d=ICONS[name];if(!d)return null;return(<svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{__html:d}}/>);}
 // 連絡先表示：1つの欄に複数番号（、区切り等）が入っていても、番号ごとに大きくタップできる形にする。
 const contactPhoneParts=(body)=>String(body||"").split(/[、,，\/\n]/).map(x=>x.trim()).filter(Boolean);
+// 写真枠：読み込み失敗・未読み込みでも空白にならず、イニシャルが見える形。
+const GalleryImg=({src,name,className})=>(
+  <span className={"yl-lost-gphoto "+(className||"")}><span className="yl-lost-ginit" aria-hidden="true">{initialOf(name)}</span>{src?<img src={src} alt="" onError={e=>{e.currentTarget.style.display="none";}}/>:null}</span>
+);
 const ContactPhones=({title,body})=>{const parts=contactPhoneParts(body);const phones=parts.filter(isPhoneLike);if(!phones.length)return(<p className="yl-lost-cnum">{title?title+"：":""}{body}</p>);const rest=parts.filter(x=>!isPhoneLike(x));return(<div className="yl-lost-telgroup">{title&&<p className="yl-lost-tellabel">{title}</p>}{phones.map((ph,i)=>(<a key={i} className="yl-lost-telbtn" href={telHref(ph)}><span className="yl-lost-telrow"><span className="yl-lost-telic" aria-hidden="true"><Icon name="phone" size={18}/></span><span className="yl-lost-telnum">{fmtJPPhone(ph)}</span></span></a>))}{rest.length>0&&<p className="yl-lost-cnum">{rest.join("、")}</p>}</div>);};
 // 絵文字整理（2026-12-31）：保存データの emoji 値は互換のため温存し、表示だけラインアイコン／イニシャルに寄せる。
 const EMOJI_ICON={"🐾":"paw","🐶":"paw","🐕":"paw","🦮":"paw","🐱":"paw","🐈":"paw","🐰":"paw","🐹":"paw","🐤":"paw","🐢":"paw","🐭":"paw","🐷":"paw","🐮":"paw","🐸":"paw","🐴":"paw","🐧":"paw","🐍":"paw","🐠":"paw","🦔":"paw","🦎":"paw","🦜":"paw","👤":"users","👥":"users","👨":"users","👩":"users","👧":"users","👦":"users","🧒":"users","👶":"users","🧑":"users","👵":"users","👴":"users","🧓":"users","🙂":"smile","😊":"smile","😄":"smileplus","🥰":"heart","😎":"smile","🤓":"glasses","🌸":"sparkles","🌺":"sparkles","🌈":"sparkles","⭐":"sparkles","✨":"sparkles","🍀":"sparkles","🎯":"target","🔥":"activity","💫":"sparkles","💊":"pill","🏥":"building","💉":"syringe","🩺":"stethoscope","🦷":"tooth","✂":"scissors","✂️":"scissors","🍚":"utensils","🍽":"utensils","🍽️":"utensils","🥄":"utensils","🍼":"droplet","🦴":"paw","🧹":"sparkles","🛁":"droplet","🚽":"droplet","🪥":"sparkles","💧":"droplet","🌙":"moon","⏰":"clock","🎒":"bag","🧴":"package","🏃":"activity","🏋":"activity","🏋️":"activity","📖":"filetext","📚":"filetext","🧺":"package","🧘":"activity","☕":"coffee","🚶":"activity","🚴":"activity","🏊":"activity","🤸":"activity","🛝":"sparkles","⚽":"activity","🎨":"palette","🦽":"activity","🧷":"package","🧻":"package","🧼":"sparkles","🧽":"sparkles","🩹":"shield","🐟":"utensils","🥫":"package","🧸":"gift","🧶":"package","🧂":"package","📦":"package","⚠":"alert","⚠️":"alert","🚨":"alert","🚫":"ban","📋":"filetext","📅":"calendar","🗓":"calendar","🗓️":"calendar","💼":"briefcase","🍻":"coffee","💪":"activity","🏫":"building","🦟":"bug","🎂":"cake","🎉":"sparkles","📸":"camera","📷":"camera","🎬":"play","🎵":"sparkles","▶":"play","▶️":"play","📞":"phone","☎":"phone","✉":"note","✉️":"note","💖":"heart","❤":"heart","❤️":"heart","🍪":"cake","💇":"scissors","✈":"pin","✈️":"pin","🏷":"tag","🏷️":"tag","💰":"wallet","💳":"wallet","🪪":"filetext","📝":"note","🏖":"sun","🏖️":"sun","⛰":"pin","⛰️":"pin","🗣":"users","🗣️":"users","🍳":"utensils","🎓":"filetext","🎹":"sparkles","🎸":"sparkles","🎤":"sparkles","💍":"heart","👁":"glasses","👁️":"glasses","☀":"sun","☀️":"sun","🌤":"sun","⛅":"sun","☁":"cloudrain","☁️":"cloudrain","🌫":"wind","🌦":"cloudrain","🌧":"cloudrain","⛈":"cloudrain","❄":"snow","❄️":"snow","🌡":"thermometer","🌡️":"thermometer","😮":"wind","🤧":"wind","😷":"shield","🤕":"alert","🥱":"moon","🤮":"alert","🔴":"alert","😤":"angry","🩸":"droplet","😣":"frown","🤢":"frown","😐":"meh","😟":"frown","😕":"meh","😭":"frown","💩":"paw","🪨":"alert","👟":"bag","👂":"users","🪮":"sparkles","🛏":"moon","🛏️":"moon","👕":"bag","⚖":"scale","⚖️":"scale","🪟":"home","🪴":"sparkles","🗑":"trash","🗑️":"trash","🔒":"shield","🛡":"shield","🛡️":"shield","🖨":"printer","🖨️":"printer","🆘":"alert","🚑":"building","🤱":"heart","🖼":"camera","🖼️":"camera","🔔":"bell","💾":"download","📈":"activity","📌":"pin","👌":"check","✅":"check","🟢":"check","🟡":"alert","✒":"pencil","✒️":"pencil","↻":"repeat"};
@@ -3992,7 +4001,8 @@ function App(){
   const[dfDelConfirm,setDfDelConfirm]=useState(null);   // 削除確認 id
   const[dfOcr,setDfOcr]=useState(null);                 // OCR結果 {text,emails,phones}
   const[dfOcrStage,setDfOcrStage]=useState("");         // "" | running | done | fail
-  const[emergencyCardOpen,setEmergencyCardOpen]=useState(false); // 緊急カード（子ども・自分／オフライン表示・印刷）
+  const[emergencyCardOpen,setEmergencyCardOpen]=useState(false);
+  const[contactEdit,setContactEdit]=useState(null); // {memberId,owner,title,body,cardId} 連絡先編集（ポスター・緊急カード共通） // 緊急カード（子ども・自分／オフライン表示・印刷）
   const[ecardHidePhoto,setEcardHidePhoto]=useState(false); // 緊急カード：人のメンバーは写真を出さない選択ができる（ペットは本人確認のため常時表示）
   const[vetDays,setVetDays]=useState(30); // サマリーの対象期間（日）
   const[a2hsHint,setA2hsHint]=useState(false); // 「ホーム画面に追加」データ保護の案内（1回だけ）
@@ -7071,6 +7081,32 @@ function App(){
   // 給餌の時刻欄：回数に連動して n 個の時刻入力を出す（0〜12回まで）。
   const feedTimesForCount=(times,cur)=>{const n=Math.max(0,Math.min(12,Number(times)||0));return Array.from({length:n},(_,i)=>(cur&&cur[i])||"");};
   // 「画像で保存」：指定セレクタのシート・カードをPNGとして書き出す。
+  // 連絡先編集：飼い主の名前（lostInfo.ownerName）と緊急連絡先カードを、ポスター・緊急カードから直接編集。
+  const openContactEdit=(member)=>{
+    const mid=member?member.id:"me";
+    const li=(member&&member.lostInfo)||{};
+    const ec=items.filter(x=>x.space===mid&&x.type==="card"&&x.kind==="emergency").sort((a,b)=>(a.createdAt||0)-(b.createdAt||0))[0];
+    setContactEdit({memberId:mid,isPet:!!(member&&member.kind==="pet"),owner:(li.ownerName||"").trim()||(meName||""),title:ec?(ec.title||""):"",body:ec?(ec.body||""):((member&&member.cardLostContact)||""),cardId:ec?ec.id:null});
+  };
+  const saveContactEdit=()=>{
+    if(!contactEdit)return;
+    const mid=contactEdit.memberId;
+    let nextMembers=members;
+    if(mid!=="me"){
+      nextMembers=members.map(m=>m.id===mid?{...m,lostInfo:{...(m.lostInfo||{}),ownerName:contactEdit.owner.trim()},cardLostContact:contactEdit.body.trim()}:m);
+    }
+    let nextItems=items;
+    const title=contactEdit.title.trim(),body=contactEdit.body.trim();
+    if(contactEdit.cardId){
+      nextItems=items.map(x=>x.id===contactEdit.cardId?{...x,title,body}:x);
+    }else if(body||title){
+      nextItems=[...items,{id:"cd"+Date.now(),space:mid,type:"card",kind:"emergency",title,body,createdAt:Date.now()}];
+    }
+    persist(nextMembers,nextItems);
+    const um=nextMembers.find(m=>m.id===mid);if(um)saveMemberToFs(um).catch(()=>{});
+    const uc=nextItems.find(x=>x.space===mid&&x.type==="card"&&x.kind==="emergency");if(uc)saveItemToFs(uc).catch(()=>{});
+    setContactEdit(null);showFlash(t("toast.cardSaved"));
+  };
   const saveSheetImage=async(selector,filename,opts)=>{
     if(imgSaving)return;
     const node=document.querySelector(selector);
@@ -11711,9 +11747,11 @@ function App(){
           <div className="yl-modal vetmodal" onClick={e=>e.stopPropagation()}>
             <div className="yl-lost yl-ecard" style={{"--mc":colorOf(activeMember?activeMember.id:"me")}}>
               <p className="yl-lost-head">{t("safety.emergencyCard")}</p>
-              <div className="yl-lost-photo">{showEcardPhoto?<img src={av} alt=""/>:<span className="yl-lost-emoji">{initialOf(M.name)}</span>}</div>
+              {(()=>{const pp=activeMember?(activeMember.posterPhotos||[]).filter(pid=>photos[pid]):[];const gal=[...(showEcardPhoto?[{pid:"main",src:av}]:[]),...pp.map(pid=>({pid,src:photos[pid]}))].slice(0,4);
+                return gal.length>0
+                  ? <div className={"yl-lost-gallery yl-ecard-gallery n"+gal.length}>{gal.map(g=>(<span key={g.pid} className="yl-lost-gwrap"><GalleryImg src={g.src} name={M.name}/>{g.pid!=="main"&&<button className="yl-lost-photodel yl-noprint" onClick={()=>removePosterPhoto(activeMember.id,g.pid)} aria-label={t("a11y.delete")}>×</button>}</span>))}</div>
+                  : <div className="yl-lost-photo"><span className="yl-lost-emoji">{initialOf(M.name)}</span></div>;})()}
               {av&&!isPetCard&&<button className="yl-lost-editlink yl-noprint" onClick={()=>setEcardHidePhoto(h=>!h)}>{t(ecardHidePhoto?"ecard.showPhoto":"ecard.hidePhoto")}</button>}
-              {activeMember&&(()=>{const pp=(activeMember.posterPhotos||[]).filter(pid=>photos[pid]);return pp.length>0&&<div className="yl-lost-photos">{pp.map(pid=><span key={pid} className="yl-lost-photo2"><img src={photos[pid]} alt=""/><button className="yl-lost-photodel yl-noprint" onClick={()=>removePosterPhoto(activeMember.id,pid)} aria-label={t("a11y.delete")}>×</button></span>)}</div>;})()}
               {activeMember&&<label className="yl-lost-addphoto yl-noprint"><Icon name="camera" size={14}/> {t("common.addPhotoMax4")}<input type="file" accept="image/*" style={{display:"none"}} onChange={e=>addPosterPhoto(activeMember.id,e)}/></label>}
               <p className="yl-lost-name">{M.name}{M.nickname?`（${M.nickname}）`:""}</p>
               <div className="yl-ecard-bar"></div>
@@ -11721,13 +11759,14 @@ function App(){
               {bd&&<p className="yl-lost-feats">{fmtBirthday(bd)}{ageLabel(bd)?`（${ageLabel(bd)}）`:""}</p>}
               <div className="yl-lost-info">
                 {activeMember&&activeMember.kind==="person"&&activeMember.blood&&<p><b>{t("ecard.blood")}</b> {activeMember.blood}{t("blood.suffix")}</p>}
-                {allergy.length>0&&<p><b>{t("ecard.allergy")}</b> {allergy.map(c=>c.title+(c.body?`（${c.body}）`:"")).join("、")}</p>}
+                {allergy.length>0&&<p><b>{t("ecard.allergy")}</b> {allergy.map(c=>{const tt=(c.title||"").trim();const head=tt&&tt!==t("ecard.allergy")?tt:"";return [head,c.body?`（${c.body}）`:""].join("");}).filter(Boolean).join("、")}</p>}
                 {meds.length>0&&<p><b>{t("ecard.meds")}</b> {meds.map(m=>m.name).join("、")}</p>}
                 {notes.map(c=><p key={c.id}><b>{c.title}</b> {c.body}</p>)}
               </div>
               <div className="yl-lost-contact">
-                {contacts.length?["emergency","hospital","insurance"].map(k=>{const g=cards.filter(c=>c.kind===k);return g.length>0?(<div key={k}><p className="yl-lost-clabel">{cardKindLabel(k,activeMember)}</p>{g.map(c=>(<ContactPhones key={c.id} title={c.title} body={c.body}/>))}</div>):null;}):<p className="yl-lost-cnum yl-noprint" style={{color:"var(--placeholder)"}}>{t("ecard.contactsEmpty")}</p>}
+                {contacts.length?["emergency","hospital","insurance"].map(k=>{const g=cards.filter(c=>c.kind===k);const gl=cardKindLabel(k,activeMember);return g.length>0?(<div key={k}><p className="yl-lost-clabel">{gl}</p>{g.map(c=>(<ContactPhones key={c.id} title={(c.title||"").trim()===gl?"":c.title} body={c.body}/>))}</div>):null;}):<p className="yl-lost-cnum yl-noprint" style={{color:"var(--placeholder)"}}>{t("ecard.contactsEmpty")}</p>}
               </div>
+              <button className="yl-lost-editlink yl-noprint" onClick={()=>openContactEdit(activeMember)}><Icon name="pencil" size={13}/> {t("contact.edit")}</button>
               <button className="yl-lost-editlink yl-noprint" onClick={()=>{setEmergencyCardOpen(false);const tg=activeMember?activeMember.id:"me";setTab(tg);setMemberSel(tg);setPersonSeg("manage");openCardNew("emergency",tg);}}><Icon name="plus" size={13}/> {t("ecard.addInfo")}</button>
             </div>
             <p className="yl-lost-note yl-noprint">{t("ecard.note")}</p>
@@ -11781,7 +11820,7 @@ function App(){
               {found&&<p className="yl-lost-found"><Icon name="check" size={16}/> {t("lost.found")}</p>}
               <p className="yl-lost-head">{isDog?t("lost.headDog"):t("lost.headOther")}</p>
               {gallery.length>0
-                ? <div className={"yl-lost-gallery n"+Math.min(gallery.length,4)}>{gallery.map(g=><span key={g.pid} className="yl-lost-gphoto"><img src={g.src} alt=""/></span>)}</div>
+                ? <div className={"yl-lost-gallery n"+Math.min(gallery.length,4)}>{gallery.slice(0,4).map(g=><GalleryImg key={g.pid} src={g.src} name={m.name}/>)}</div>
                 : <div className="yl-lost-photo"><span className="yl-lost-emoji">{initialOf(m.name)}</span></div>}
               <p className="yl-lost-name">{m.name}{m.nickname?`（${m.nickname}）`:""}</p>
               {featRows.length>0&&<ul className="yl-lost-featlist">{featRows.map((f,i)=><li key={i} className="yl-lost-featitem"><span className="yl-lost-featic"><Icon name={f.ic} size={16}/></span><span className="yl-lost-featlabel">{f.label}</span><span className="yl-lost-featval">{f.value}</span></li>)}</ul>}
@@ -11813,6 +11852,7 @@ function App(){
             </div>
             <div className="yl-lostflow-after yl-noprint">
               <p className="yl-lostflow-afterttl">{t("lost.afterTitle")}</p>
+              <button className="yl-lost-editlink" onClick={()=>openContactEdit(m)}><Icon name="pencil" size={13}/> {t("contact.edit")}</button>
               <button className="yl-lost-editlink" onClick={()=>{setLostOpen(false);openCardScreen(m);}}>{t("lost.editOnCard")}</button>
               <label className="yl-lost-foundtoggle"><input type="checkbox" checked={found} onChange={e=>setLostField(m.id,{found:e.target.checked})}/> {t("lost.foundToggle")}</label>
               <p className="yl-lost-privacy"><Icon name="shield" size={12}/> {t("lost.privacy")}</p>
@@ -11841,6 +11881,22 @@ function App(){
           </div>
         </div>
       );})()}
+      {contactEdit&&(
+        <div className="yl-overlay" onClick={()=>setContactEdit(null)}>
+          <div className="yl-modal edit" onClick={e=>e.stopPropagation()}>
+            <h3 className="yl-modal-title"><Icon name="phone" size={18}/> {t("contact.edit")}</h3>
+            <p className="yl-modal-body">{t("contact.hint")}</p>
+            {contactEdit.isPet&&<><span style={{display:"block",marginTop:8}}>{t("card.lostOwner")}</span>
+            <input className="yl-input sm" style={{marginTop:4}} value={contactEdit.owner} onChange={e=>setContactEdit(c=>({...c,owner:e.target.value}))}/>
+            <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostOwnerHint")}</span></>}
+            <span style={{display:"block",marginTop:10}}>{t("contact.titleLabel")}</span>
+            <input className="yl-input sm" style={{marginTop:4}} value={contactEdit.title} onChange={e=>setContactEdit(c=>({...c,title:e.target.value}))} placeholder={t("contact.titlePh")}/>
+            <span style={{display:"block",marginTop:10}}>{t("contact.phone")}</span>
+            <input className="yl-input sm" style={{marginTop:4}} inputMode="tel" value={contactEdit.body} onChange={e=>setContactEdit(c=>({...c,body:e.target.value}))} placeholder={t("card.lostContactPh")}/>
+            <div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setContactEdit(null)}>{t("common.cancel")}</button><button className="yl-addbtn modal" onClick={saveContactEdit}>{t("common.save")}</button></div>
+          </div>
+        </div>
+      )}
       {inputSheet==="feed"&&(()=>{
         const baseNow=feedServing.trim()!==""&&Number(feedServing)>0?Number(feedServing):servingG;
         const previewG=feedUnit==="serving"&&baseNow?Math.round(feedMult*baseNow):null;
