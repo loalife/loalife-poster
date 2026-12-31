@@ -4073,7 +4073,8 @@ function App(){
   const[memoryDraft,setMemoryDraft]=useState(null); // {space,title} 思い出追加モーダル（旧）
   // カレンダー（ライフログ）
   const[calCursor,setCalCursor]=useState(()=>{const d=new Date();return{y:d.getFullYear(),m:d.getMonth()};}); // m:0-11
-  const[calDay,setCalDay]=useState(null); // 選択日(ISO)
+  const[calDay,setCalDay]=useState(()=>iso(new Date())); // 選択日(ISO)。初期値は今日
+  const calTouchRef=useRef(null);
   const[calFilter,setCalFilter]=useState("all"); // all | me | memberId
   // 予定カテゴリの定義（端末ローカル設定。本体データとは別キーで永続化する）
   const[calCatsState,setCalCatsState]=useState(()=>{try{return sanitizeCalCats(JSON.parse(localStorage.getItem(CALCATS_KEY)||"null"));}catch(e){return{custom:[],colors:{}};}});
@@ -7875,6 +7876,8 @@ function App(){
   // 曜日指定ピッカー（繰り返しが「毎週」の時だけ出す）。days は曜日番号配列。最後の1日は外せない（0日は従来の毎週扱いになるため）。
   const renderRepeatDays=(rep,days,onDays,anchorDate)=>{if(rep!=="weekly")return null;const cur=Array.isArray(days)&&days.length?days:[dowOf(anchorDate||todayIso)];const toggleDay=(d)=>{onDays(cur.indexOf(d)>=0?(cur.length>1?cur.filter(x=>x!==d):cur):[...cur,d].sort((a,b)=>a-b));};return(<div style={{marginTop:6}}><div className="yl-kindrow">{[0,1,2,3,4,5,6].map(d=>(<button key={d} type="button" className={"yl-chip"+(cur.indexOf(d)>=0?" on":"")} onClick={()=>toggleDay(d)}>{weekdaysShort[d]}</button>))}</div><div className="yl-kindrow" style={{marginTop:6}}><span className="yl-set-desc">{t("repeat.weekdayPreset")}</span><button type="button" className="yl-chip" onClick={()=>onDays(REPEAT_WEEKDAYS.slice())}>{t("repeat.weekdays")}</button><button type="button" className="yl-chip" onClick={()=>onDays(REPEAT_WEEKEND.slice())}>{t("repeat.weekend")}</button></div></div>);};
   const moveMonth=(delta)=>setCalCursor(c=>{const d=new Date(c.y,c.m+delta,1);return{y:d.getFullYear(),m:d.getMonth()};});
+  const calIsThisMonth=calCursor.y===new Date().getFullYear()&&calCursor.m===new Date().getMonth();
+  const goCalToday=()=>{const n=new Date();setCalCursor({y:n.getFullYear(),m:n.getMonth()});setCalDay(todayIso);setCalRecOpen({});};
 
   // もうすぐの記念日：誕生日＋うちの子記念日（ペット）を7日以内で集約
   const upcomingAnniv=useMemo(()=>{
@@ -8234,7 +8237,7 @@ function App(){
     return uniq.slice(0,8);
   },[items,members,homeData,onThisDay,weather,hasWalker,todayIso,meName,careTipState,sampleMode,t]);
   const[noticesRead,setNoticesRead]=useState(()=>{try{return new Set(JSON.parse(localStorage.getItem("loalife-notices-read")||"[]"));}catch(e){return new Set();}});
-  const[noticesOpen,setNoticesOpen]=useState(false);
+  const[noticesOpen,setNoticesOpen]=useState(false);const[noticeBreakdownSnap,setNoticeBreakdownSnap]=useState("");
   const[searchQ,setSearchQ]=useState("");const[searchType,setSearchType]=useState("all");const[searchDate,setSearchDate]=useState("");
   const[isOnline,setIsOnline]=useState(()=>typeof navigator==="undefined"?true:navigator.onLine!==false);
   useEffect(()=>{const on=()=>setIsOnline(true),off=()=>setIsOnline(false);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);};},[]);
@@ -8242,6 +8245,7 @@ function App(){
   const noticeBreakdown=useMemo(()=>{const c={};notices.filter(n=>!noticesRead.has(n.id)).forEach(n=>{c[n.cat]=(c[n.cat]||0)+1;});return ["todo","insight","tip","memory"].filter(k=>c[k]).map(k=>t("ntc.cat"+k[0].toUpperCase()+k.slice(1))+c[k]).join("・");},[notices,noticesRead,t]);
   const openNotices=()=>{
     track("notices_open",{unread:unreadNoticeCount,total:notices.length});
+    setNoticeBreakdownSnap(noticeBreakdown); // 内訳はピルではなく開いた先で見せる（ヘッダー幅対策）
     setNoticesOpen(true);
     const next=new Set(noticesRead);notices.forEach(n=>next.add(n.id));
     setNoticesRead(next);
@@ -8601,25 +8605,27 @@ function App(){
           <div className="yl-samplebar yl-sitterbar"><span>🐾 {t("sitter.banner",{date:fmtDate(iso(new Date(sitterCtx.expiresAt)))})} ・ {sitterCtx.canWrite?t("sitter.canWrite"):t("sitter.viewOnly")}</span><button className="yl-samplebar-btn" onClick={()=>{setShowShareModal(true);setShareStep("menu");}}>{t("sitter.leaveBtn")}</button></div>
         )}
         <header className="yl-head">
+          <div className="yl-head-row">
           {isPersonMode
             ?<div className="yl-headseg" data-tour="headseg" role="tablist">
               <button role="tab" aria-selected={personSeg==="record"} className={"yl-headseg-btn"+(personSeg==="record"?" on":"")} onClick={()=>setPersonSeg("record")}><Icon name="record" size={15}/> {t("seg.daily")}</button>
               <button role="tab" aria-selected={personSeg==="manage"} className={"yl-headseg-btn"+(personSeg==="manage"?" on":"")} onClick={()=>setPersonSeg("manage")}><Icon name="users" size={15}/> {t("seg.manage")}</button>
             </div>
             :<h1 className="yl-title">{tab==="home"?t("nav.home"):tab==="cal"?t("nav.calendar"):tab==="settings"?t("nav.settings"):t("title.daily")}</h1>}
+          </div>
           <div className="yl-head-actions">
             {/* 共有は Firebase 設定済みのときだけ表示（未設定だと押しても行き止まりのため隠す） */}
             {FB_READY&&(
               <button
                 className={"yl-share-btn"+(inHousehold?" active":"")}
                 onClick={()=>{setShowShareModal(true);setShareStep(household?"menu":"menu");setShareError("");setAuthView("main");setAuthErrorCode("");}}
-                title={t("a11y.familyShare")}
+                title={t("a11y.familyShare")} aria-label={t("a11y.familyShare")}
               >
-                <Icon name="users" size={16}/> {t("share.title")}
+                <Icon name="users" size={16}/><span className="yl-share-label">{t("share.short")}</span>
               </button>
             )}
             <button className="yl-menu-btn yl-bell-labeled" onClick={()=>setSearchOpen(true)} aria-label={t("search.title")} title={t("search.title")}><Icon name="search" size={18}/><span className="yl-bell-label">{t("search.short")}</span></button>
-            <button className="yl-menu-btn yl-bell yl-bell-labeled" onClick={openNotices} aria-label={t("notices.title")+(unreadNoticeCount>0?" "+unreadNoticeCount:"")} title={t("notices.title")}><Icon name="bell" size={18}/><span className="yl-bell-label">{t("notices.short")}{unreadNoticeCount>0&&noticeBreakdown?"・"+noticeBreakdown:""}</span>{unreadNoticeCount>0&&<span className="yl-bell-badge">{unreadNoticeCount>9?"9+":unreadNoticeCount}</span>}</button>
+            <button className="yl-menu-btn yl-bell yl-bell-labeled" onClick={openNotices} aria-label={t("notices.title")+(unreadNoticeCount>0?" "+unreadNoticeCount:"")} title={t("notices.title")}><Icon name="bell" size={18}/><span className="yl-bell-label">{t("notices.short")}</span>{unreadNoticeCount>0&&<span className="yl-bell-badge">{unreadNoticeCount>9?"9+":unreadNoticeCount}</span>}</button>
             <button className="yl-menu-btn" onClick={()=>setMenuOpen(true)} aria-label={t("a11y.menu")} title={t("a11y.menu")}><Icon name="menu" size={22}/></button>
           </div>
         </header>
@@ -8742,14 +8748,22 @@ function App(){
               {spaces.map(s=><button key={s.id} className={"yl-cal-fchip"+(calFilter===s.id?" on":"")} onClick={()=>{setCalFilter(s.id);setMemberSel(s.id);}}><span className="yl-cal-fdot" style={{background:colorOf(s.id)}}/>{s.name}</button>)}
             </div>
             <div className="yl-cal-head">
-              <button className="yl-cal-nav" onClick={()=>moveMonth(-1)} aria-label={t("a11y.prevMonth")}>‹</button>
-              <span className="yl-cal-month">{monthLabel}</span>
-              <button className="yl-cal-nav" onClick={()=>moveMonth(1)} aria-label={t("a11y.nextMonth")}>›</button>
+              <span className="yl-cal-head-month">
+                <button className="yl-cal-nav" onClick={()=>moveMonth(-1)} aria-label={t("a11y.prevMonth")}>‹</button>
+                <span className="yl-cal-month">{monthLabel}</span>
+                <button className="yl-cal-nav" onClick={()=>moveMonth(1)} aria-label={t("a11y.nextMonth")}>›</button>
+              </span>
+              <span className="yl-cal-head-acts">
+                {(!calIsThisMonth||calDay!==todayIso)&&<button type="button" className="yl-cal-today" onClick={goCalToday}>{t("rel.today")}</button>}
+                <button type="button" className="yl-cal-plus" onClick={()=>openLifeNew(calDay||todayIso,calFilter==="all"?"me":calFilter)} aria-label={t("cal.addRecord")} title={t("cal.addRecord")}><Icon name="plus" size={18}/></button>
+              </span>
             </div>
             <div className="yl-cal-dow">{weekdaysShort.map((w,i)=><span key={i} className={"yl-cal-dowc"+(i===0?" sun":i===6?" sat":"")}>{w}</span>)}</div>
-            <div className="yl-cal-grid">
+            <div className="yl-cal-grid"
+              onTouchStart={e=>{const t0=e.touches&&e.touches[0];if(t0)calTouchRef.current={x:t0.clientX,y:t0.clientY};}}
+              onTouchEnd={e=>{const st=calTouchRef.current;calTouchRef.current=null;if(!st)return;const t1=e.changedTouches&&e.changedTouches[0];if(!t1)return;const dx=t1.clientX-st.x,dy=t1.clientY-st.y;if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.6)return;moveMonth(dx<0?1:-1);}}>
               {calGrid.map((c,i)=>c?(
-                <button key={c.iso} className={"yl-cal-cell"+(c.iso===todayIso?" today":"")+(c.iso===calDay?" sel":"")} onClick={()=>{setCalDay(c.iso===calDay?null:c.iso);setCalRecOpen({});}}>
+                <button key={c.iso} className={"yl-cal-cell"+(c.iso===todayIso?" today":"")+(c.iso===calDay?" sel":"")} aria-label={fmtDate(c.iso)+(c.count>0?" "+c.count:"")} aria-pressed={c.iso===calDay} onClick={()=>{setCalDay(c.iso);setCalRecOpen({});}}>
                   <span className={"yl-cal-dnum"+(dowOf(c.iso)===0?" sun":dowOf(c.iso)===6?" sat":"")}>{c.d}</span>
                   {c.bars&&c.bars.length>0&&(
                     <span className="yl-cal-bars">
@@ -10575,6 +10589,7 @@ function App(){
         <div className="yl-help-ov" onClick={()=>setNoticesOpen(false)}>
           <div className="yl-help-page" onClick={e=>e.stopPropagation()}>
             <div className="yl-help-head"><h2 className="yl-help-title"><Icon name="paw" size={18}/> {t("notices.title")}</h2><button className="yl-help-close" onClick={()=>setNoticesOpen(false)} aria-label={t("common.close")}>×</button></div>
+            {noticeBreakdownSnap&&<p className="yl-notice-breakdown">{noticeBreakdownSnap}</p>}
             {members.length>0&&(
               <section className="yl-ai">
                 <p className="yl-ai-greet"><Icon name={new Date().getHours()<11?"sun":new Date().getHours()<18?"sun":"moon"} size={18}/> {aiSummary.greet}{aiSummary.name?((lang==="ja"?"、":lang==="zh"?"，":", ")+aiSummary.name):""}</p>
