@@ -200,7 +200,7 @@ const recordStreak=(items)=>{
 const StreakChip=({items,lang})=>{
   const n=useMemo(()=>recordStreak(items),[items]);
   if(n<2)return null;
-  return <div className="yl-streak">🔥 {tr(lang,"streak.label",{n})}</div>;
+  return <div className="yl-streak">{tr(lang,"streak.label",{n})}</div>;
 };
 const DailyPoemCard=({items,members,lang,resolveName,todayIso})=>{
   const[variant,setVariant]=useState(0);
@@ -214,7 +214,7 @@ const DailyPoemCard=({items,members,lang,resolveName,todayIso})=>{
   const poem=useMemo(()=>genPoem(lang,f,name,variant),[lang,f,name,variant]);
   return(
     <section className="yl-poem">
-      <div className="yl-poem-head"><span className="yl-poem-badge">✒️ {tr(lang,"poem.title")}</span><button className="yl-poem-again" onClick={()=>setVariant(v=>v+1)}>↻ {tr(lang,"poem.another")}</button></div>
+      <div className="yl-poem-head"><span className="yl-poem-badge">{tr(lang,"poem.title")}</span><button className="yl-poem-again" onClick={()=>setVariant(v=>v+1)}>↻ {tr(lang,"poem.another")}</button></div>
       <div className="yl-poem-lines">{poem.lines.map((l,i)=><p key={i} className="yl-poem-line">{l}</p>)}</div>
       <p className="yl-poem-foot">{tr(lang,"poem.foot")}</p>
     </section>
@@ -425,7 +425,7 @@ const summaryEntriesOf=(member,items,opts)=>{
   if(isPet){
     const sp=SPECIES.find(x=>x.key===(member.species||"dog"))||SPECIES[0];
     const spLabel=lang==="en"?(sp.labelEn||sp.label):lang==="es"?(sp.labelEs||sp.labelEn||sp.label):lang==="zh"?(sp.labelZh||sp.labelEn||sp.label):sp.label;
-    basic.push({kind:"kv",labelKey:"sheet.species",value:spLabel+(sp.emoji?" "+sp.emoji:"")});
+    basic.push({kind:"kv",labelKey:"sheet.species",value:spLabel});
     const g=genderTextIn(lang,member.gender,member.personType);if(g)basic.push({kind:"kv",labelKey:"prof.gender",value:g});
     if(member.breed)basic.push({kind:"kv",labelKey:"prof.breed",value:member.breed});
   }else{
@@ -468,10 +468,10 @@ const summaryEntryLine=(lang,e)=>{
   switch(e.kind){
     case "kv":return (lblIn(lang,e.labelKey)||e.labelKey)+": "+(e.value||"");
     case "text":return e.value||"";
-    case "cautionCard":return "⚠️ "+(e.title||"")+(e.body?"\n"+e.body:"");
-    case "med":{const p=[e.name,e.perDay,e.period].filter(Boolean);return "💊 "+p.join(" "); }
-    case "next":return "📅 "+fmtFullDateLoc(e.date,lang)+(e.time?" "+e.time:"")+" "+(e.title||"");
-    case "food":{const f=e.def||{};const ft=foodTypesFor(f.species||"dog").find(t=>t.k===(f.foodType||"other"))||FOOD_TYPES[0];const fl=lblIn(lang,"foodtype."+ft.k);const amt=f.amountPerMeal?String(f.amountPerMeal)+(f.unit||"g"):"";const per=f.mealsPerDay?T("food.perDay",{n:String(f.mealsPerDay)}):"";const tms=(Array.isArray(f.feedTimes)?f.feedTimes.filter(Boolean):[]);const tm=tms.length?tms.join(" / "):(f.feedTime||"");return "🍽 "+[f.name||"",fl,amt,per,tm].filter(Boolean).join(" "); }
+    case "cautionCard":return ""+(e.title||"")+(e.body?"\n"+e.body:"");
+    case "med":{const p=[e.name,e.perDay,e.period].filter(Boolean);return ""+p.join(" "); }
+    case "next":return ""+fmtFullDateLoc(e.date,lang)+(e.time?" "+e.time:"")+" "+(e.title||"");
+    case "food":{const f=e.def||{};const ft=foodTypesFor(f.species||"dog").find(t=>t.k===(f.foodType||"other"))||FOOD_TYPES[0];const fl=lblIn(lang,"foodtype."+ft.k);const amt=f.amountPerMeal?String(f.amountPerMeal)+(f.unit||"g"):"";const per=f.mealsPerDay?T("food.perDay",{n:String(f.mealsPerDay)}):"";const tms=(Array.isArray(f.feedTimes)?f.feedTimes.filter(Boolean):[]);const tm=tms.length?tms.join(" / "):(f.feedTime||"");return ""+[f.name||"",fl,amt,per,tm].filter(Boolean).join(" "); }
     case "timeline":{
       const parts=(e.parts||[]).map(pt=>{
         if(pt.t==="temp")return T("health.temp")+" "+pt.v+"℃";
@@ -485,16 +485,16 @@ const summaryEntryLine=(lang,e)=>{
         if(pt.t==="title")return pt.v||"";
         return pt.v||"";
       }).filter(Boolean);
-      const head=e.evKind==="visit"?"🏥 ":"";
+      const head="";
       return head+fmtFullDateLoc(e.date,lang)+": "+parts.join("、");
     }
     case "hospitalCard":case "contactCard":{
       const c=e.card||{};const meta=cardMeta(c.kind);
-      const bits=[(meta?meta.emoji+" ":"")+(c.title||"")];
+      const bits=[(c.title||"")];
       if(c.hours)bits.push(T("cardmeta.hours")+": "+c.hours);
       if(c.addr)bits.push(c.addr);
       const ph=(c.body||"").split("\n").map(x=>x.trim()).filter(x=>isPhoneLike(x)).map(fmtJPPhone);
-      ph.forEach(x=>bits.push("☎ "+x));
+      ph.forEach(x=>bits.push(""+x));
       const rest=(c.body||"").split("\n").map(x=>x.trim()).filter(x=>x&&!isPhoneLike(x));
       rest.forEach(x=>bits.push(x));
       return bits.filter(Boolean).join("\n");
@@ -617,7 +617,7 @@ const lostSnsList=(member)=>{
 };
 // SNS種別の表示名（ブランド名は言語中立）。
 const lostSnsLabel=(kind)=>kind==="instagram"?"Instagram":kind==="tiktok"?"TikTok":"YouTube";
-const lostSnsIcon=(kind)=>kind==="instagram"?"📷":kind==="tiktok"?"🎵":"▶️";
+const lostSnsIcon=(kind)=>"";
 // ─── QRコード生成（端末内で完結。外部API・外部ライブラリに依存しない） ───
 // バイトモード／誤り訂正レベルM／バージョン1〜10を自動選択する最小実装。
 // 返すのは {size, mod}（mod[y][x]===1 が黒モジュール）。長すぎる入力は null。
@@ -768,11 +768,11 @@ const PetCardView=({state,data,lang,onStart,friendSaved,existing,showHomeHint,on
   const ctaLabel=tr(lang,existing?"petpage.open":"petpage.cta");
   const homeHint=showHomeHint?<p className="yl-petpage-hint">{tr(lang,"petpage.homeHint")}</p>:null;
   if(state!=="ok"||!data){
-    return(<div className="yl-petpage"><div className="yl-petpage-card"><div className="yl-petpage-ava">🐾</div>{state==="missing"?<><h2 className="yl-petpage-name" style={{fontSize:24}}>{tr(lang,"card.notFound")}</h2><p className="yl-petpage-born">{tr(lang,"card.notFoundSub")}</p></>:state==="error"?<><h2 className="yl-petpage-name" style={{fontSize:24}}>{tr(lang,"card.loadError")}</h2>{onRetry&&<button className="yl-petpage-cta" style={{marginBottom:12}} onClick={onRetry}>{tr(lang,"card.retry")}</button>}</>:<p className="yl-petpage-born">{tr(lang,"card.loading")}</p>}<button className="yl-petpage-cta" onClick={onStart}>{ctaLabel}</button>{homeHint}<p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p><PublicLangSwitch lang={lang} onLang={onLang}/></div></div>);
+    return(<div className="yl-petpage"><div className="yl-petpage-card"><div className="yl-petpage-ava"><Icon name="paw" size={26}/></div>{state==="missing"?<><h2 className="yl-petpage-name" style={{fontSize:24}}>{tr(lang,"card.notFound")}</h2><p className="yl-petpage-born">{tr(lang,"card.notFoundSub")}</p></>:state==="error"?<><h2 className="yl-petpage-name" style={{fontSize:24}}>{tr(lang,"card.loadError")}</h2>{onRetry&&<button className="yl-petpage-cta" style={{marginBottom:12}} onClick={onRetry}>{tr(lang,"card.retry")}</button>}</>:<p className="yl-petpage-born">{tr(lang,"card.loading")}</p>}<button className="yl-petpage-cta" onClick={onStart}>{ctaLabel}</button>{homeHint}<p className="yl-petpage-brand">{tr(lang,"brand.footer")}</p><PublicLangSwitch lang={lang} onLang={onLang}/></div></div>);
   }
   const d=data;
   const th=cardThemeOf(d.theme);
-  const emoji=d.emoji||(d.species==="cat"?"🐱":d.species==="dog"?"🐶":"🐾");
+  const emoji=initialOf(d.name);
   const age=pubAgeLabel(d.birthday,lang);
   const born=(()=>{if(!d.birthday)return "";try{return tr(lang,"petpage.born",{d:new Intl.DateTimeFormat(LOCALES[lang]||"ja-JP",{year:"numeric",month:"long",day:"numeric"}).format(new Date(d.birthday))});}catch(e){return d.birthday;}})();
   const chips=[d.breed,age,d.gender].filter(Boolean);
@@ -786,25 +786,25 @@ const PetCardView=({state,data,lang,onStart,friendSaved,existing,showHomeHint,on
   const bornDate=(()=>{if(!d.birthday)return "";try{return new Intl.DateTimeFormat(LOCALES[lang]||"ja-JP",{year:"numeric",month:"long",day:"numeric"}).format(new Date(d.birthday));}catch(e){return d.birthday;}})();
   const gSym=(()=>{const g=String(d.gender||"").toLowerCase();if(!g)return "";if(/♀|女|female|hembra|雌/.test(g))return "♀";if(/♂|男|male|macho|雄/.test(g))return "♂";return "";})();
   const secs=(<>
-    {d.personality&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">💖 {tr(lang,"card.personality")}</p><p className="yl-petpage-sectext">{d.personality}</p></div>}
-    {d.skills&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">⭐ {tr(lang,"card.skills")}</p><p className="yl-petpage-sectext">{d.skills}</p></div>}
-    {d.favSnack&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">🍪 {tr(lang,"card.favSnack")}</p><p className="yl-petpage-sectext">{d.favSnack}</p></div>}
-    {d.caution&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">⚠️ {tr(lang,"card.caution")}</p><p className="yl-petpage-sectext">{d.caution}</p></div>}
-    {(d.instagram||d.tiktok||d.youtube||d.video)&&<div className="yl-petpage-sns">{d.instagram&&<a className="yl-sns-btn insta" href={"https://www.instagram.com/"+d.instagram+"/"} target="_blank" rel="noreferrer">📷 Instagram</a>}{d.tiktok&&<a className="yl-sns-btn tiktok" href={"https://www.tiktok.com/@"+d.tiktok} target="_blank" rel="noreferrer">🎵 TikTok</a>}{d.youtube&&<a className="yl-sns-btn youtube" href={d.youtube} target="_blank" rel="noreferrer">▶️ YouTube</a>}{d.video&&<a className="yl-sns-btn video" href={d.video} target="_blank" rel="noreferrer">🎬 {tr(lang,"card.videoWatch")}</a>}</div>}
+    {d.personality&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">{tr(lang,"card.personality")}</p><p className="yl-petpage-sectext">{d.personality}</p></div>}
+    {d.skills&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">{tr(lang,"card.skills")}</p><p className="yl-petpage-sectext">{d.skills}</p></div>}
+    {d.favSnack&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">{tr(lang,"card.favSnack")}</p><p className="yl-petpage-sectext">{d.favSnack}</p></div>}
+    {d.caution&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel"><Icon name="alert" size={14}/> {tr(lang,"card.caution")}</p><p className="yl-petpage-sectext">{d.caution}</p></div>}
+    {(d.instagram||d.tiktok||d.youtube||d.video)&&<div className="yl-petpage-sns">{d.instagram&&<a className="yl-sns-btn insta" href={"https://www.instagram.com/"+d.instagram+"/"} target="_blank" rel="noreferrer">Instagram</a>}{d.tiktok&&<a className="yl-sns-btn tiktok" href={"https://www.tiktok.com/@"+d.tiktok} target="_blank" rel="noreferrer">TikTok</a>}{d.youtube&&<a className="yl-sns-btn youtube" href={d.youtube} target="_blank" rel="noreferrer">YouTube</a>}{d.video&&<a className="yl-sns-btn video" href={d.video} target="_blank" rel="noreferrer">{tr(lang,"card.videoWatch")}</a>}</div>}
   </>);
-  const savedNote=friendSaved?<p className="yl-petpage-saved">🐶 {tr(lang,"card.friendSaved")}</p>:null;
-  const ctaBlock=preview?null:(<>{savedNote}<button className="yl-petpage-cta" onClick={onStart}>{existing?ctaLabel:tr(lang,"petpage.ctaOwn")}</button>{!existing&&<p className="yl-petpage-ctasub">{tr(lang,"petpage.ctaSub")}<br/>{tr(lang,"petpage.noSignup")}</p>}{homeHint}<p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p><PublicLangSwitch lang={lang} onLang={onLang}/></>);
+  const savedNote=friendSaved?<p className="yl-petpage-saved">{tr(lang,"card.friendSaved")}</p>:null;
+  const ctaBlock=preview?null:(<>{savedNote}<button className="yl-petpage-cta" onClick={onStart}>{existing?ctaLabel:tr(lang,"petpage.ctaOwn")}</button>{!existing&&<p className="yl-petpage-ctasub">{tr(lang,"petpage.ctaSub")}<br/>{tr(lang,"petpage.noSignup")}</p>}{homeHint}<p className="yl-petpage-brand">{tr(lang,"brand.footer")}</p><PublicLangSwitch lang={lang} onLang={onLang}/></>);
   // 迷子モード：テーマより優先して、同じURLのまま緊急表示に切り替える。
   // 見つけた人が迷わず連絡できるよう、写真・名前・連絡先を大きく出す。
   if(d.lost){
     return(
       <div className={"yl-petpage yl-card-lost"+(preview?" yl-petpage-inline":"")}>
         <div className="yl-petpage-card">
-          <p className="yl-lost-banner">🚨 {d.name?tr(lang,"petpage.lostSub",{name:d.name}):tr(lang,"petpage.lostHead")}</p>
+          <p className="yl-lost-banner"><Icon name="alert" size={14}/> {d.name?tr(lang,"petpage.lostSub",{name:d.name}):tr(lang,"petpage.lostHead")}</p>
           {mainPhoto?<img className="yl-lost-photo" src={mainPhoto} alt=""/>:<div className="yl-lost-photo yl-lost-emoji">{emoji}</div>}
           {thumbs}
           {chips.length>0&&<div className="yl-petpage-chips">{chips.map((c,i)=><span key={i} className="yl-petpage-chip">{c}</span>)}</div>}
-          {born&&<p className="yl-petpage-born">🎂 {born}</p>}
+          {born&&<p className="yl-petpage-born">{born}</p>}
           {d.lostNote&&<p className="yl-lost-note">{d.lostNote}</p>}
           {(d.lostPlace||d.lostWhen)&&<div className="yl-lost-sighting">
             {d.lostPlace&&<div className="yl-lost-place">
@@ -817,11 +817,11 @@ const PetCardView=({state,data,lang,onStart,friendSaved,existing,showHomeHint,on
               <span className="yl-lost-place-main">{d.lostWhen}</span>
             </div>}
           </div>}
-          {d.personality&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">💖 {tr(lang,"card.personality")}</p><p className="yl-petpage-sectext">{d.personality}</p></div>}
-          {d.caution&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">⚠️ {tr(lang,"card.caution")}</p><p className="yl-petpage-sectext">{d.caution}</p></div>}
+          {d.personality&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel">{tr(lang,"card.personality")}</p><p className="yl-petpage-sectext">{d.personality}</p></div>}
+          {d.caution&&<div className="yl-petpage-sec"><p className="yl-petpage-seclabel"><Icon name="alert" size={14}/> {tr(lang,"card.caution")}</p><p className="yl-petpage-sectext">{d.caution}</p></div>}
           {d.lostSituation&&<div className="yl-lost-info"><p><b>{tr(lang,"lost.situationTitle")}</b> {d.lostSituation}</p></div>}
-          {d.lostPlea&&<div className="yl-lost-plea"><span className="yl-lost-plea-mark" aria-hidden="true">⚠️</span><span className="yl-lost-plea-txt">{pleaTextFor(d.lostPlea,lang)}</span></div>}
-          {(d.lostContact||d.lostOwner||(Array.isArray(d.lostSns)&&d.lostSns.length>0))&&<div className="yl-lost-contact"><p className="yl-lost-contactlabel">{tr(lang,"petpage.lostContactLabel")}</p>{d.lostOwner&&<p className="yl-lost-owner">{tr(lang,"lost.ownerNameLine",{name:d.lostOwner})}</p>}{d.lostContact&&(isPhoneLike(d.lostContact)?<a className="yl-lost-call" href={telHref(d.lostContact)}>📞 {d.lostContact}</a>:<p className="yl-lost-contacttext">{d.lostContact}</p>)}{Array.isArray(d.lostSns)&&d.lostSns.length>0&&<div className="yl-lost-snsrow">{d.lostSns.map((s,i)=>(<a key={i} className="yl-sns-btn lostsns" href={s.href} target="_blank" rel="noreferrer">{lostSnsIcon(s.kind)} {lostSnsLabel(s.kind)}{s.kind!=="youtube"?" "+s.text:""}</a>))}</div>}</div>}
+          {d.lostPlea&&<div className="yl-lost-plea"><span className="yl-lost-plea-mark" aria-hidden="true"><Icon name="alert" size={16}/></span><span className="yl-lost-plea-txt">{pleaTextFor(d.lostPlea,lang)}</span></div>}
+          {(d.lostContact||d.lostOwner||(Array.isArray(d.lostSns)&&d.lostSns.length>0))&&<div className="yl-lost-contact"><p className="yl-lost-contactlabel">{tr(lang,"petpage.lostContactLabel")}</p>{d.lostOwner&&<p className="yl-lost-owner">{tr(lang,"lost.ownerNameLine",{name:d.lostOwner})}</p>}{d.lostContact&&(isPhoneLike(d.lostContact)?<a className="yl-lost-call" href={telHref(d.lostContact)}>{d.lostContact}</a>:<p className="yl-lost-contacttext">{d.lostContact}</p>)}{Array.isArray(d.lostSns)&&d.lostSns.length>0&&<div className="yl-lost-snsrow">{d.lostSns.map((s,i)=>(<a key={i} className="yl-sns-btn lostsns" href={s.href} target="_blank" rel="noreferrer">{lostSnsLabel(s.kind)}{s.kind!=="youtube"?" "+s.text:""}</a>))}</div>}</div>}
           {ctaBlock}
         </div>
       </div>
@@ -835,10 +835,10 @@ const PetCardView=({state,data,lang,onStart,friendSaved,existing,showHomeHint,on
           {mainPhoto?<img className="yl-cover-img" src={mainPhoto} alt=""/>:<div className="yl-cover-img yl-cover-emoji">{emoji}</div>}
           <div className="yl-cover-shade"></div>
           <div className="yl-cover-body">
-            {d.name&&<h2 className="yl-cover-name">{d.name}<span className="yl-cover-paw">🐾</span></h2>}
+            {d.name&&<h2 className="yl-cover-name">{d.name}<span className="yl-cover-paw"><Icon name="paw" size={16}/></span></h2>}
             {chips.length>0&&<div className="yl-petpage-chips">{chips.map((c,i)=><span key={i} className="yl-petpage-chip">{c}</span>)}</div>}
             {thumbs}
-            {born&&<p className="yl-petpage-born">🎂 {born}</p>}
+            {born&&<p className="yl-petpage-born">{born}</p>}
             {bdayLine}
             {secs}
             {ctaBlock}
@@ -886,12 +886,12 @@ const PetCardView=({state,data,lang,onStart,friendSaved,existing,showHomeHint,on
           <div className="yl-petpage-sheet">
             {chips.length>0&&<div className="yl-petpage-chips">{chips.map((c,i)=><span key={i} className="yl-petpage-chip">{c}</span>)}</div>}
             {thumbs}
-            {born&&<p className="yl-petpage-born">🎂 {born}</p>}
+            {born&&<p className="yl-petpage-born">{born}</p>}
             {bdayLine}
             {secs}
             {!preview&&<>{savedNote}
             <button className="yl-petpage-cta" onClick={onStart}>{ctaLabel}</button>{homeHint}
-            <p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p>
+            <p className="yl-petpage-brand">{tr(lang,"brand.footer")}</p>
             <PublicLangSwitch lang={lang} onLang={onLang}/></>}
           </div>
         </div>
@@ -905,12 +905,12 @@ const PetCardView=({state,data,lang,onStart,friendSaved,existing,showHomeHint,on
         {d.name&&<h2 className="yl-petpage-name">{d.name}</h2>}
         {chips.length>0&&<div className="yl-petpage-chips">{chips.map((c,i)=><span key={i} className="yl-petpage-chip">{c}</span>)}</div>}
         {thumbs}
-        {born&&<p className="yl-petpage-born">🎂 {born}</p>}
+        {born&&<p className="yl-petpage-born">{born}</p>}
         {bdayLine}
         {secs}
         {!preview&&<>{savedNote}
         <button className="yl-petpage-cta" onClick={onStart}>{ctaLabel}</button>{homeHint}
-        <p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p>
+        <p className="yl-petpage-brand">{tr(lang,"brand.footer")}</p>
         <PublicLangSwitch lang={lang} onLang={onLang}/></>}
       </div>
     </div>
@@ -943,7 +943,7 @@ const SummaryLinkView=({state,data,lang,onStart,existing,showHomeHint,onLang,onR
   if(state!=="ok"||!data){
     const head=state==="expired"?tr(lang,"sum.expiredTitle"):state==="invalid"||state==="missing"?tr(lang,"sum.invalidTitle"):state==="error"?tr(lang,"card.loadError"):tr(lang,"card.loading");
     const body=state==="expired"?tr(lang,"sum.expiredBody"):state==="invalid"||state==="missing"?tr(lang,"sum.invalidBody"):null;
-    return(<div className="yl-petpage"><div className="yl-petpage-card"><div className="yl-petpage-ava">🩺</div><h2 className="yl-petpage-name" style={{fontSize:24}}>{head}</h2>{body&&<p className="yl-petpage-born">{body}</p>}{state==="error"&&onRetry&&<button className="yl-petpage-cta" style={{marginBottom:12}} onClick={onRetry}>{tr(lang,"card.retry")}</button>}{foot}</div></div>);
+    return(<div className="yl-petpage"><div className="yl-petpage-card"><div className="yl-petpage-ava"><Icon name="stethoscope" size={26}/></div><h2 className="yl-petpage-name" style={{fontSize:24}}>{head}</h2>{body&&<p className="yl-petpage-born">{body}</p>}{state==="error"&&onRetry&&<button className="yl-petpage-cta" style={{marginBottom:12}} onClick={onRetry}>{tr(lang,"card.retry")}</button>}{foot}</div></div>);
   }
   const d=data;
   const expMs=summaryExpiresMs(d);
@@ -955,7 +955,7 @@ const SummaryLinkView=({state,data,lang,onStart,existing,showHomeHint,onLang,onR
   const secs=Array.isArray(d.sections)?d.sections.filter(s=>s&&SUMMARY_SECTIONS.indexOf(s.key)>=0&&((Array.isArray(s.entries)&&s.entries.length)||(Array.isArray(s.lines)&&s.lines.length))):[];
   const secLines=(sec)=>Array.isArray(sec.entries)?sec.entries.map(e=>summaryEntryLine(lang,e)).filter(Boolean):(sec.lines||[]);
   return(<div className="yl-petpage"><div className="yl-petpage-card yl-sumview-card">
-    {d.photo?<img className="yl-sumview-photo" style={d.color?{borderColor:d.color}:undefined} src={d.photo} alt=""/>:<div className="yl-petpage-ava">{d.emoji||(d.kind==="pet"?"🐶":"🙂")}</div>}
+    {d.photo?<img className="yl-sumview-photo" style={d.color?{borderColor:d.color}:undefined} src={d.photo} alt=""/>:<div className="yl-petpage-ava">{initialOf(d.name)}</div>}
     <h2 className="yl-petpage-name" style={{fontSize:24}}>{tr(lang,"sum.title",{name:d.memberName||""})}</h2>
     {sub&&<p className="yl-petpage-born">{sub}</p>}
     <div className="yl-sumview-bar" style={{background:d.color||"#E39A5C"}}></div>
@@ -972,15 +972,15 @@ const SummaryLinkView=({state,data,lang,onStart,existing,showHomeHint,onLang,onR
 const LostPosterView=({state,data,lang,onStart,existing,showHomeHint,onLang,onRetry})=>{
   const ctaLabel=tr(lang,existing?"petpage.open":"petpage.cta");
   const homeHint=showHomeHint?<p className="yl-petpage-hint">{tr(lang,"petpage.homeHint")}</p>:null;
-  const foot=(<div className="yl-lostpage-cta"><button className="yl-petpage-cta" onClick={onStart}>{ctaLabel}</button>{homeHint}<p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p><PublicLangSwitch lang={lang} onLang={onLang}/></div>);
+  const foot=(<div className="yl-lostpage-cta"><button className="yl-petpage-cta" onClick={onStart}>{ctaLabel}</button>{homeHint}<p className="yl-petpage-brand">{tr(lang,"brand.footer")}</p><PublicLangSwitch lang={lang} onLang={onLang}/></div>);
   if(state!=="ok"||!data){
     const head=state==="missing"?tr(lang,"lost.webGone"):state==="error"?tr(lang,"card.loadError"):tr(lang,"card.loading");
     const body=state==="missing"?tr(lang,"lost.webGoneSub"):null;
-    return(<div className="yl-petpage"><div className="yl-petpage-card"><div className="yl-petpage-ava">🐾</div><h2 className="yl-petpage-name" style={{fontSize:24}}>{head}</h2>{body&&<p className="yl-petpage-born">{body}</p>}{state==="error"&&onRetry&&<button className="yl-petpage-cta" style={{marginBottom:12}} onClick={onRetry}>{tr(lang,"card.retry")}</button>}{foot}</div></div>);
+    return(<div className="yl-petpage"><div className="yl-petpage-card"><div className="yl-petpage-ava"><Icon name="paw" size={26}/></div><h2 className="yl-petpage-name" style={{fontSize:24}}>{head}</h2>{body&&<p className="yl-petpage-born">{body}</p>}{state==="error"&&onRetry&&<button className="yl-petpage-cta" style={{marginBottom:12}} onClick={onRetry}>{tr(lang,"card.retry")}</button>}{foot}</div></div>);
   }
   const d=data;
   const isDog=d.species==="dog";
-  const emoji=d.emoji||(isDog?"🐶":d.species==="cat"?"🐱":"🐾");
+  const emoji=initialOf(d.name);
   const spObj=SPECIES.find(x=>x.key===d.species);
   const spLabel=spObj?(lang==="ja"?spObj.label:lang==="zh"?(spObj.labelZh||spObj.labelEn||spObj.label):lang==="es"?(spObj.labelEs||spObj.labelEn||spObj.label):(spObj.labelEn||spObj.label)):"";
   const age=pubAgeLabel(d.birthday,lang);
@@ -1025,17 +1025,17 @@ const LostPosterView=({state,data,lang,onStart,existing,showHomeHint,onLang,onRe
             {notes.map((c,i)=><p key={i}><b>{c.title}</b> {c.body}</p>)}
             {d.note&&<p>{d.note}</p>}
           </div>}
-          <div className="yl-lost-plea"><span className="yl-lost-plea-mark" aria-hidden="true">⚠️</span><span className="yl-lost-plea-txt">{pleaTextFor(d.pleaKey,lang)}</span></div>
+          <div className="yl-lost-plea"><span className="yl-lost-plea-mark" aria-hidden="true"><Icon name="alert" size={16}/></span><span className="yl-lost-plea-txt">{pleaTextFor(d.pleaKey,lang)}</span></div>
           <div className="yl-lost-contact">
             <p className="yl-lost-clabel">{tr(lang,"lost.contactPlea")}</p>
             {d.ownerName&&<p className="yl-lost-cnum">{tr(lang,"lost.ownerNameLine",{name:d.ownerName})}</p>}
             {contacts.length?contacts.map((c,i)=>isPhoneLike(c.body)
-              ? <a key={i} className="yl-lost-telbtn" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>{c.title&&<span className="yl-lost-tellabel">{c.title}</span>}<span className="yl-lost-telrow"><span className="yl-lost-telic" aria-hidden="true">📞</span><span className="yl-lost-telnum">{fmtJPPhone(c.body)}</span></span></a>
+              ? <a key={i} className="yl-lost-telbtn" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>{c.title&&<span className="yl-lost-tellabel">{c.title}</span>}<span className="yl-lost-telrow"><span className="yl-lost-telic" aria-hidden="true"><Icon name="phone" size={16}/></span><span className="yl-lost-telnum">{fmtJPPhone(c.body)}</span></span></a>
               : <p key={i} className="yl-lost-cnum">{c.title}：{c.body}</p>
             ):null}
             {Array.isArray(d.sns)&&d.sns.map((s,i)=>(<p key={"sns"+i} className="yl-lost-cnum"><a className="yl-lost-snslink" href={s.href} target="_blank" rel="noreferrer">{lostSnsLabel(s.kind)}：{s.text}</a></p>))}
           </div>
-          <p className="yl-lost-foot"><span className="yl-lost-foot-note">{tr(lang,"lost.footNote")}</span><span className="yl-lost-foot-meta">🐾 {tr(lang,"brand.footer")} · {BRAND_HOST}</span></p>
+          <p className="yl-lost-foot"><span className="yl-lost-foot-note">{tr(lang,"lost.footNote")}</span><span className="yl-lost-foot-meta">{tr(lang,"brand.footer")} · {BRAND_HOST}</span></p>
         </div>
         {foot}
       </div>
@@ -1045,7 +1045,7 @@ const LostPosterView=({state,data,lang,onStart,existing,showHomeHint,onLang,onRe
 const PetPageView=({data,lang,onStart,existing,showHomeHint,onLang})=>{
   const ctaLabel=tr(lang,existing?"petpage.open":"petpage.cta");
   const homeHint=showHomeHint?<p className="yl-petpage-hint">{tr(lang,"petpage.homeHint")}</p>:null;
-  const emoji=data.e||(data.s==="cat"?"🐱":data.s==="dog"?"🐶":"🐾");
+  const emoji=initialOf(data.n);
   const age=pubAgeLabel(data.bd,lang);
   const born=(()=>{if(!data.bd)return "";try{return tr(lang,"petpage.born",{d:new Intl.DateTimeFormat(LOCALES[lang]||"ja-JP",{year:"numeric",month:"long",day:"numeric"}).format(new Date(data.bd))});}catch(e){return data.bd;}})();
   const chips=[data.b,age,data.g].filter(Boolean);
@@ -1055,9 +1055,9 @@ const PetPageView=({data,lang,onStart,existing,showHomeHint,onLang})=>{
         <div className="yl-petpage-ava">{emoji}</div>
         <h2 className="yl-petpage-name">{data.n}</h2>
         {chips.length>0&&<div className="yl-petpage-chips">{chips.map((c,i)=><span key={i} className="yl-petpage-chip">{c}</span>)}</div>}
-        {born&&<p className="yl-petpage-born">🎂 {born}</p>}
+        {born&&<p className="yl-petpage-born">{born}</p>}
         <button className="yl-petpage-cta" onClick={onStart}>{ctaLabel}</button>{homeHint}
-        <p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p>
+        <p className="yl-petpage-brand">{tr(lang,"brand.footer")}</p>
         <PublicLangSwitch lang={lang} onLang={onLang}/>
       </div>
     </div>
@@ -1069,11 +1069,11 @@ const PetLinkBrokenView=({lang,onStart,onLang})=>{
   return(
     <div className="yl-petpage">
       <div className="yl-petpage-card">
-        <div className="yl-petpage-ava">🐾</div>
+        <div className="yl-petpage-ava"><Icon name="paw" size={26}/></div>
         <h2 className="yl-petpage-name" style={{fontSize:24}}>{tr(lang,"petpage.broken")}</h2>
         <p className="yl-petpage-born">{tr(lang,"petpage.brokenSub")}</p>
         <button className="yl-petpage-cta" onClick={onStart}>{tr(lang,"petpage.cta")}</button>
-        <p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p>
+        <p className="yl-petpage-brand">{tr(lang,"brand.footer")}</p>
         <PublicLangSwitch lang={lang} onLang={onLang}/>
       </div>
     </div>
@@ -1130,7 +1130,7 @@ const AuthActionView=({action,lang,signedIn,onLang,onSignIn,onOpenApp,onResend})
   return(
     <div className="yl-petpage">
       <div className="yl-petpage-card">
-        <div className="yl-petpage-ava">✉️</div>
+        <div className="yl-petpage-ava"><Icon name="note" size={26}/></div>
         {phase==="working"&&<p className="yl-petpage-born">{tr(lang,"auth.actWorking")}</p>}
         {phase==="ok"&&<><h2 className="yl-petpage-name" style={{fontSize:24}}>{okTitle}</h2><p className="yl-petpage-born">{okBody}</p>{signInBtn}</>}
         {phase==="form"&&<><h2 className="yl-petpage-name" style={{fontSize:24}}>{tr(lang,"auth.actResetTitle")}</h2>{email&&<p className="yl-petpage-born">{email}</p>}<input className="yl-petpage-input" type="password" autoComplete="new-password" value={pw} onChange={e=>setPw(e.target.value)} placeholder={tr(lang,"auth.actNewPwPh")}/>{err&&<p className="yl-petpage-err">{err}</p>}<button className="yl-petpage-cta" onClick={submitReset} disabled={busy}>{busy?tr(lang,"auth.processing"):tr(lang,"auth.actResetDo")}</button></>}
@@ -1138,7 +1138,7 @@ const AuthActionView=({action,lang,signedIn,onLang,onSignIn,onOpenApp,onResend})
         {phase==="invalid"&&<><h2 className="yl-petpage-name" style={{fontSize:24}}>{tr(lang,"auth.actInvalidTitle")}</h2><p className="yl-petpage-born">{tr(lang,"auth.actInvalidBody")}</p>{mode==="resetPassword"
           ?<><button className="yl-petpage-cta" onClick={onResend}>{tr(lang,"auth.actResend")}</button><button className="yl-petpage-cta sub" onClick={onOpenApp}>{tr(lang,"auth.actOpenApp")}</button></>
           :<>{signInBtn}<button className="yl-petpage-cta sub" onClick={onOpenApp}>{tr(lang,"auth.actOpenApp")}</button></>}</>}
-        <p className="yl-petpage-brand">🐾 {tr(lang,"brand.footer")}</p>
+        <p className="yl-petpage-brand">{tr(lang,"brand.footer")}</p>
         <PublicLangSwitch lang={lang} onLang={onLang}/>
       </div>
     </div>
@@ -1186,7 +1186,7 @@ const StoryPlayer=({pages,year,onBack,lang})=>{
         if(pg.photo){
           if(pg.label){ctx.fillStyle="#FFF";ctx.font="800 44px sans-serif";ctx.fillText(pg.label,W/2,H-90);}
         }else{
-          ctx.font="150px sans-serif";ctx.fillText(pg.emoji||"✨",W/2,430);
+          ctx.font="700 54px sans-serif";ctx.fillText("LOALIFE",W/2,430);
           if(pg.kicker){ctx.fillStyle="#F3D9B0";ctx.font="700 30px sans-serif";ctx.fillText(pg.kicker,W/2,540);}
           let y=540;
           if(pg.num!=null){ctx.fillStyle="#FFF7E8";ctx.font="900 190px sans-serif";const nv=(pg.decimals?Number(pg.num).toFixed(pg.decimals):String(Math.round(pg.num)))+(pg.suffix||"");ctx.fillText(nv,W/2,760);y=760;}
@@ -1194,7 +1194,7 @@ const StoryPlayer=({pages,year,onBack,lang})=>{
           if(pg.label){ctx.fillStyle="#FFE9A8";ctx.font="800 42px sans-serif";ctx.fillText(pg.label,W/2,y+96);y+=96;}
           if(pg.lines&&pg.lines.length){ctx.fillStyle="#FFF1DC";ctx.font="600 36px sans-serif";let ly=y+110;pg.lines.forEach(l=>{wrapTxt(l,15).forEach(wl=>{ctx.fillText(wl,W/2,ly);ly+=52;});});}
         }
-        ctx.fillStyle="rgba(255,247,232,0.8)";ctx.font="600 27px sans-serif";ctx.fillText("🐾 "+tr(lang,"brand.footer")+" · LOALIFE "+year,W/2,H-36);
+        ctx.fillStyle="rgba(255,247,232,0.8)";ctx.font="600 27px sans-serif";ctx.fillText(""+tr(lang,"brand.footer")+" · LOALIFE "+year,W/2,H-36);
         ctx.textAlign="left";
       };
       mr.start(200);
@@ -1227,7 +1227,7 @@ const StoryPlayer=({pages,year,onBack,lang})=>{
       <button className="yl-story-back yl-noprint" onClick={onBack}>‹ {tr(lang,"story.back")}</button>
       <div className={"yl-story-page"+(p.photo?" has-photo":"")} key={idx}>
         {p.photo&&<img className="yl-story-img" src={p.photo} alt=""/>}
-        {!p.photo&&<div className="yl-story-emoji">{p.emoji||"✨"}</div>}
+        {!p.photo&&<div className="yl-story-emoji"><EmojiIcon emoji={p.emoji} size={64}/></div>}
         <p className="yl-story-kicker">{p.kicker||""}</p>
         {p.num!=null&&<div className="yl-story-num"><CountUp key={idx} value={p.num} decimals={p.decimals||0} dur={1100}/>{p.suffix&&<small>{p.suffix}</small>}</div>}
         {p.head&&<h3 className="yl-story-head">{p.head}</h3>}
@@ -1237,8 +1237,8 @@ const StoryPlayer=({pages,year,onBack,lang})=>{
       <div className="yl-story-tap left" onClick={()=>setIdx(i=>Math.max(0,i-1))}/>
       <div className="yl-story-tap right" onClick={()=>{if(idx<last)setIdx(idx+1);}}/>
       {idx>=last&&<button className="yl-story-finish yl-noprint" onClick={onBack}>{tr(lang,"story.back")}</button>}
-      <p className="yl-story-brand">🐾 {tr(lang,"brand.footer")} · LOALIFE {year}</p>
-      {canRec&&<button className="yl-story-save yl-noprint" disabled={rec} onClick={saveStoryVideo}>{rec?"● "+tr(lang,"video.recording"):"🎬 "+tr(lang,"video.save")}</button>}
+      <p className="yl-story-brand">{tr(lang,"brand.footer")} · LOALIFE {year}</p>
+      {canRec&&<button className="yl-story-save yl-noprint" disabled={rec} onClick={saveStoryVideo}>{rec?"● "+tr(lang,"video.recording"):""+tr(lang,"video.save")}</button>}
       {note&&<p className="yl-story-note">{note}</p>}
     </div>
   );
@@ -1276,7 +1276,7 @@ const SlideMaker=({slides,title,lang,onClose})=>{
       const stopped=new Promise(r=>{mr.onstop=r;});
       const drawCard=(big,small)=>{
         const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#2B2118");g.addColorStop(1,"#57402A");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-        ctx.fillStyle="#FFE9A8";ctx.font="700 92px sans-serif";ctx.textAlign="center";ctx.fillText("🐾",W/2,H/2-120);
+        ctx.fillStyle="#FFE9A8";ctx.font="700 92px sans-serif";ctx.textAlign="center";ctx.fillText("LOALIFE",W/2,H/2-120);
         ctx.fillStyle="#FFF7E8";ctx.font="800 54px sans-serif";
         const words=String(big||"");const max=12;let line1=words,line2="";
         if(words.length>max){line1=words.slice(0,max);line2=words.slice(max);}
@@ -1294,7 +1294,7 @@ const SlideMaker=({slides,title,lang,onClose})=>{
         }
         const g=ctx.createLinearGradient(0,H-300,0,H);g.addColorStop(0,"rgba(10,6,3,0)");g.addColorStop(1,"rgba(10,6,3,0.72)");ctx.fillStyle=g;ctx.fillRect(0,H-300,W,300);
         if(cap){ctx.fillStyle="#FFF";ctx.font="700 38px sans-serif";ctx.fillText(cap,36,H-64, W-72);}
-        ctx.fillStyle="rgba(255,255,255,0.85)";ctx.font="600 26px sans-serif";ctx.fillText("🐾 LOALIFE",36,56);
+        ctx.fillStyle="rgba(255,255,255,0.85)";ctx.font="600 26px sans-serif";ctx.fillText("LOALIFE",36,56);
       };
       mr.start(200);
       const per=seq.map(s=>s.type==="photo"?DUR:2000);
@@ -1325,14 +1325,14 @@ const SlideMaker=({slides,title,lang,onClose})=>{
     <div className="yl-overlay yl-slide-ov" onClick={onClose}>
       <div className="yl-slide" onClick={e=>e.stopPropagation()}>
         <div className="yl-slide-stage">
-          {cur.type==="title"&&<div className="yl-slide-card"><div className="yl-slide-paw">🐾</div><h3 className="yl-slide-title">{title}</h3><p className="yl-slide-sub">{tr(lang,"video.titleSub")}</p></div>}
-          {cur.type==="photo"&&<div className="yl-slide-photo" key={idx}><img src={cur.src} alt="" className={"yl-slide-img "+(idx%2?"kb2":"kb1")}/><div className="yl-slide-shade"/><span className="yl-slide-logo">🐾 LOALIFE</span>{cur.cap&&<p className="yl-slide-cap">{cur.cap}</p>}</div>}
-          {cur.type==="end"&&<div className="yl-slide-card"><div className="yl-slide-paw">🐾</div><h3 className="yl-slide-title">{tr(lang,"video.endBig")}</h3><p className="yl-slide-sub">{tr(lang,"brand.footer")}</p></div>}
+          {cur.type==="title"&&<div className="yl-slide-card"><div className="yl-slide-paw"><Icon name="paw" size={26}/></div><h3 className="yl-slide-title">{title}</h3><p className="yl-slide-sub">{tr(lang,"video.titleSub")}</p></div>}
+          {cur.type==="photo"&&<div className="yl-slide-photo" key={idx}><img src={cur.src} alt="" className={"yl-slide-img "+(idx%2?"kb2":"kb1")}/><div className="yl-slide-shade"/><span className="yl-slide-logo">LOALIFE</span>{cur.cap&&<p className="yl-slide-cap">{cur.cap}</p>}</div>}
+          {cur.type==="end"&&<div className="yl-slide-card"><div className="yl-slide-paw"><Icon name="paw" size={26}/></div><h3 className="yl-slide-title">{tr(lang,"video.endBig")}</h3><p className="yl-slide-sub">{tr(lang,"brand.footer")}</p></div>}
           <div className="yl-slide-bars">{seq.map((_,i)=><span key={i} className={"yl-slide-bar"+(i<idx?" done":i===idx?" now":"")}/>)}</div>
         </div>
         <div className="yl-slide-ctrls yl-noprint">
           <button className="yl-slide-btn" onClick={()=>setPlaying(p=>!p)}>{playing?"⏸":"▶"}</button>
-          <button className="yl-slide-btn wide" disabled={!canRec||rec} onClick={saveVideo}>{rec?"● "+tr(lang,"video.recording"):"🎬 "+tr(lang,"video.save")}</button>
+          <button className="yl-slide-btn wide" disabled={!canRec||rec} onClick={saveVideo}>{rec?"● "+tr(lang,"video.recording"):""+tr(lang,"video.save")}</button>
           <button className="yl-slide-btn" onClick={onClose}>✕</button>
         </div>
         {!canRec&&<p className="yl-slide-note">{tr(lang,"video.unsupported")}</p>}
@@ -1931,7 +1931,7 @@ function scheduleReminders(items, members) {
         const delay = base - now;
         if (delay > 0 && delay < 24 * 60 * 60 * 1000) {
           ids.push(setTimeout(() => {
-            fireNotif(`${item.emoji || "🐾"} ${item.title}`, minsBefore === 0 ? tr(APP_LANG,"notif.routineNow",{name:memberName}) : tr(APP_LANG,"notif.routineBefore",{name:memberName,rel:reminderLabel(minsBefore)}));
+            fireNotif(`${stripEmoji(item.title)}`, minsBefore === 0 ? tr(APP_LANG,"notif.routineNow",{name:memberName}) : tr(APP_LANG,"notif.routineBefore",{name:memberName,rel:reminderLabel(minsBefore)}));
           }, delay));
         }
       });
@@ -1946,7 +1946,7 @@ function scheduleReminders(items, members) {
       const delay = base - now;
       if (delay > 0 && delay < 24 * 60 * 60 * 1000) {
         const id = setTimeout(() => {
-          fireNotif(`${item.emoji || "📋"} ${item.title}`, minsBefore === 0 ? tr(APP_LANG,"notif.schedNow",{name:memberName}) : tr(APP_LANG,"notif.schedBefore",{name:memberName,rel:reminderLabel(minsBefore)}));
+          fireNotif(`${stripEmoji(item.title)}`, minsBefore === 0 ? tr(APP_LANG,"notif.schedNow",{name:memberName}) : tr(APP_LANG,"notif.schedBefore",{name:memberName,rel:reminderLabel(minsBefore)}));
         }, delay);
         ids.push(id);
       }
@@ -3098,7 +3098,7 @@ function itemEndDate(item, st) {
   return new Date(st.getTime()+3600000);
 }
 function gcalLink(item, memberName, memberEmoji) {
-  const title = encodeURIComponent(`${item.emoji||""} ${item.title} [${memberEmoji}${memberName}]`);
+  const title = encodeURIComponent(`${stripEmoji(item.title)} [${memberName}]`);
   const [y,m,d]=item.dueDate.split("-").map(Number);
   let dates;
   if(item.time){
@@ -3133,7 +3133,7 @@ function generateIcal(items, members, meEmoji, meName, meSkinTone) {
     const [y,m,d]=item.dueDate.split("-").map(Number);
     lines.push("BEGIN:VEVENT");
     lines.push(`UID:loalife-${item.id}@loalife`);
-    lines.push(`SUMMARY:${esc(`${item.emoji||""} ${item.title} [${emojiOf(item.space)}${nameOf(item.space)}]`)}`);
+    lines.push(`SUMMARY:${esc(`${stripEmoji(item.title)} [${nameOf(item.space)}]`)}`);
     lines.push(`DTSTAMP:${stamp}`);
     if(item.time){
       const [h,mn]=item.time.split(":").map(Number);
@@ -3435,6 +3435,12 @@ const TYPE_ICON={work:"briefcase",event:"calendar",social:"users",habit:"repeat"
 const ENERGY_ICON={great:"smileplus",genki:"smile",normal:"meh",low:"frown",bad:"angry",mood_good:"smileplus",mood_ok:"meh",mood_fussy:"frown",mood_cry:"angry"};
 const POOP_DIARY_ICON={good:"check",loose:"droplet",none:"ban",hard:"alert"};
 function Icon({name,size=22,stroke=1.9,className}){const d=ICONS[name];if(!d)return null;return(<svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{__html:d}}/>);}
+// 絵文字整理（2026-12-31）：保存データの emoji 値は互換のため温存し、表示だけラインアイコン／イニシャルに寄せる。
+const EMOJI_ICON={"🐾":"paw","🐶":"paw","🐕":"paw","🦮":"paw","🐱":"paw","🐈":"paw","🐰":"paw","🐹":"paw","🐤":"paw","🐢":"paw","🐭":"paw","🐷":"paw","🐮":"paw","🐸":"paw","🐴":"paw","🐧":"paw","🐍":"paw","🐠":"paw","🦔":"paw","🦎":"paw","🦜":"paw","👤":"users","👥":"users","👨":"users","👩":"users","👧":"users","👦":"users","🧒":"users","👶":"users","🧑":"users","👵":"users","👴":"users","🧓":"users","🙂":"smile","😊":"smile","😄":"smileplus","🥰":"heart","😎":"smile","🤓":"glasses","🌸":"sparkles","🌺":"sparkles","🌈":"sparkles","⭐":"sparkles","✨":"sparkles","🍀":"sparkles","🎯":"target","🔥":"activity","💫":"sparkles","💊":"pill","🏥":"building","💉":"syringe","🩺":"stethoscope","🦷":"tooth","✂":"scissors","✂️":"scissors","🍚":"utensils","🍽":"utensils","🍽️":"utensils","🥄":"utensils","🍼":"droplet","🦴":"paw","🧹":"sparkles","🛁":"droplet","🚽":"droplet","🪥":"sparkles","💧":"droplet","🌙":"moon","⏰":"clock","🎒":"bag","🧴":"package","🏃":"activity","🏋":"activity","🏋️":"activity","📖":"filetext","📚":"filetext","🧺":"package","🧘":"activity","☕":"coffee","🚶":"activity","🚴":"activity","🏊":"activity","🤸":"activity","🛝":"sparkles","⚽":"activity","🎨":"palette","🦽":"activity","🧷":"package","🧻":"package","🧼":"sparkles","🧽":"sparkles","🩹":"shield","🐟":"utensils","🥫":"package","🧸":"gift","🧶":"package","🧂":"package","📦":"package","⚠":"alert","⚠️":"alert","🚨":"alert","🚫":"ban","📋":"filetext","📅":"calendar","🗓":"calendar","🗓️":"calendar","💼":"briefcase","🍻":"coffee","💪":"activity","🏫":"building","🦟":"bug","🎂":"cake","🎉":"sparkles","📸":"camera","📷":"camera","🎬":"play","🎵":"sparkles","▶":"play","▶️":"play","📞":"phone","☎":"phone","✉":"note","✉️":"note","💖":"heart","❤":"heart","❤️":"heart","🍪":"cake","💇":"scissors","✈":"pin","✈️":"pin","🏷":"tag","🏷️":"tag","💰":"wallet","💳":"wallet","🪪":"filetext","📝":"note","🏖":"sun","🏖️":"sun","⛰":"pin","⛰️":"pin","🗣":"users","🗣️":"users","🍳":"utensils","🎓":"filetext","🎹":"sparkles","🎸":"sparkles","🎤":"sparkles","💍":"heart","👁":"glasses","👁️":"glasses","☀":"sun","☀️":"sun","🌤":"sun","⛅":"sun","☁":"cloudrain","☁️":"cloudrain","🌫":"wind","🌦":"cloudrain","🌧":"cloudrain","⛈":"cloudrain","❄":"snow","❄️":"snow","🌡":"thermometer","🌡️":"thermometer","😮":"wind","🤧":"wind","😷":"shield","🤕":"alert","🥱":"moon","🤮":"alert","🔴":"alert","😤":"angry","🩸":"droplet","😣":"frown","🤢":"frown","😐":"meh","😟":"frown","😕":"meh","😭":"frown","💩":"paw","🪨":"alert","👟":"bag","👂":"users","🪮":"sparkles","🛏":"moon","🛏️":"moon","👕":"bag","⚖":"scale","⚖️":"scale","🪟":"home","🪴":"sparkles","🗑":"trash","🗑️":"trash","🔒":"shield","🛡":"shield","🛡️":"shield","🖨":"printer","🖨️":"printer","🆘":"alert","🚑":"building","🤱":"heart","🖼":"camera","🖼️":"camera","🔔":"bell","💾":"download","📈":"activity","📌":"pin","👌":"check","✅":"check","🟢":"check","🟡":"alert","✒":"pencil","✒️":"pencil","↻":"repeat"};
+const emojiIconName=(e)=>{if(!e)return "paw";const s=String(e).replace(/[\uFE0F\u{1F3FB}-\u{1F3FF}]/gu,"");return EMOJI_ICON[e]||EMOJI_ICON[s]||EMOJI_ICON[[...s][0]]||"sparkles";};
+function EmojiIcon({emoji,size=16,className}){if(!emoji)return null;return <Icon name={emojiIconName(emoji)} size={size} className={className}/>;}
+const stripEmoji=(s)=>String(s==null?"":s).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]/gu,"").replace(/  +/g," ").trim();
+const initialOf=(name)=>{const n=String(name||"").trim();return n?[...n][0]:"";};
 // ===== お散歩マップ（Leaflet + OpenStreetMap。読み込めない環境ではSVGにフォールバック） =====
 // Leaflet は index.html の head で defer 読み込みされるため、初回描画時点では未定義のことがある。少し待って拾う。
 const useLeafletLib=()=>{
@@ -4679,7 +4685,7 @@ function App(){
     // 友達の誕生日・記念日（自分タブに登録したもの）
     items.filter(x=>x.space==="me"&&x.type==="bday"&&x.birthday).forEach(x=>{
       const d=daysUntilAnniv(x.birthday);
-      if(d===0)setTimeout(()=>fireNotif(`🎂 ${x.title}`,tr(APP_LANG,"notif.eventTodayBody",{title:x.title})),1200);
+      if(d===0)setTimeout(()=>fireNotif(`${x.title}`,tr(APP_LANG,"notif.eventTodayBody",{title:x.title})),1200);
       if(d===3)setTimeout(()=>fireNotif(tr(APP_LANG,"notif.event3Title",{title:x.title}),tr(APP_LANG,"notif.prepBody")),2200);
     });
   },[loaded,notifPerm]);
@@ -4694,7 +4700,7 @@ function App(){
     if(last===today)return; // 今日はもう通知済み
     const urgent=buildDigest(items.filter(x=>!memorialIds.has(x.space))); // 追悼モードの子は除外
     if(urgent.length===0)return;
-    const body=urgent.slice(0,3).map(u=>`${u.emoji} ${u.text}`).join(" / ")+(urgent.length>3?" "+tr(APP_LANG,"notif.digestMore",{n:urgent.length-3}):"");
+    const body=urgent.slice(0,3).map(u=>`${u.text}`).join(" / ")+(urgent.length>3?" "+tr(APP_LANG,"notif.digestMore",{n:urgent.length-3}):"");
     const id=setTimeout(()=>{
       fireNotif(tr(APP_LANG,"notif.digestTitle"),body);
       try{localStorage.setItem(DIGEST_KEY,today);}catch(e){}
@@ -5396,7 +5402,7 @@ function App(){
       ctx.fillStyle="#26221E";
       for(let y=0;y<enc.size;y++)for(let x=0;x<enc.size;x++)if(enc.mod[y][x])ctx.fillRect((x+q)*modPx,(y+q)*modPx,modPx,modPx);
       ctx.textAlign="center";ctx.font="700 30px sans-serif";
-      ctx.fillText((m.name||"")+" 🐾 LOALIFE",W/2,W+42);
+      ctx.fillText((m.name||"")+" LOALIFE",W/2,W+42);
       const a=document.createElement("a");a.download="loalife-lost-qr.png";a.href=cv.toDataURL("image/png");a.click();
     }catch(e){showFlash(t("card.publishFail"));}
     setLostQrBusy(false);
@@ -6651,7 +6657,7 @@ function App(){
       ctx.fillStyle="#26221E";
       for(let y=0;y<enc.size;y++)for(let x=0;x<enc.size;x++)if(enc.mod[y][x])ctx.fillRect((x+q)*modPx,(y+q)*modPx,modPx,modPx);
       ctx.textAlign="center";ctx.font="700 30px sans-serif";
-      ctx.fillText((cm.name||"")+" 🐾 LOALIFE",W/2,W+42);
+      ctx.fillText((cm.name||"")+" LOALIFE",W/2,W+42);
       const a=document.createElement("a");a.download="loalife-card-qr.png";a.href=cv.toDataURL("image/png");a.click();
     }catch(e){showFlash(t("card.publishFail"));}
     setCardQrBusy(false);
@@ -6862,7 +6868,7 @@ function App(){
     const next=items.map(x=>x.id===id?{...x,doneDate:done?null:todayIso}:x);
     persist(members,next);
     const u=next.find(x=>x.id===id);if(u)saveItemToFs(u).catch(()=>{});
-    if(!done)beginActionUndo((r.emoji||"⏰")+" "+r.title+" "+t("status.done"),()=>{const cur=itemsRef.current;const nx=cur.map(x=>x.id===id?{...x,doneDate:prevDone}:x);persist(membersRef.current,nx);const uu=nx.find(x=>x.id===id);if(uu)saveItemToFs(uu).catch(()=>{});});
+    if(!done)beginActionUndo(stripEmoji(r.title)+" "+t("status.done"),()=>{const cur=itemsRef.current;const nx=cur.map(x=>x.id===id?{...x,doneDate:prevDone}:x);persist(membersRef.current,nx);const uu=nx.find(x=>x.id===id);if(uu)saveItemToFs(uu).catch(()=>{});});
   };
   const removeRoutine=(id)=>{
     const r=items.find(x=>x.id===id);
@@ -6917,7 +6923,7 @@ function App(){
     persist(members,next);
     const u=next.find(x=>x.id===id);if(u)saveItemToFs(u).catch(()=>{});
     const it=next.find(x=>x.id===id);
-    beginActionUndo(t("toast.bought",{emoji:it?.emoji||"📦",days:it?.cycleDays||30}),()=>{const cur=itemsRef.current;const nx=cur.map(x=>x.id===id?{...x,lastBought:prevBought,buys:prevBuys}:x);persist(membersRef.current,nx);const uu=nx.find(x=>x.id===id);if(uu)saveItemToFs(uu).catch(()=>{});});
+    beginActionUndo(t("toast.bought",{days:it?.cycleDays||30}),()=>{const cur=itemsRef.current;const nx=cur.map(x=>x.id===id?{...x,lastBought:prevBought,buys:prevBuys}:x);persist(membersRef.current,nx);const uu=nx.find(x=>x.id===id);if(uu)saveItemToFs(uu).catch(()=>{});});
   };
   const removeSupply=(id)=>{
     deleteItemFromFs(items.find(x=>x.id===id)).catch(()=>{});
@@ -7329,7 +7335,7 @@ function App(){
     const diaper=items.find(x=>x.space===tab&&x.type==="chore"&&x.title==="おむつ替え");
     const sleepC=items.find(x=>x.space===tab&&x.type==="chore"&&x.title==="ねんね");
     const since=(ts)=>ts?t("baby.since",{x:sinceLabel(ts)}):"";
-    const row=(emoji,label,sub,onClick)=>(<div className="yl-baby-row"><span className="yl-baby-emoji">{emoji}</span><span className="yl-baby-body"><span className="yl-baby-label">{label}</span>{sub&&<span className="yl-baby-sub">{sub}</span>}</span><button className="yl-addbtn sm" onClick={onClick}>{t("diary.saveBtn")}</button></div>);
+    const row=(emoji,label,sub,onClick)=>(<div className="yl-baby-row"><span className="yl-baby-emoji"><EmojiIcon emoji={emoji} size={18}/></span><span className="yl-baby-body"><span className="yl-baby-label">{label}</span>{sub&&<span className="yl-baby-sub">{sub}</span>}</span><button className="yl-addbtn sm" onClick={onClick}>{t("diary.saveBtn")}</button></div>);
     return(<div className="yl-baby-panel">
       <p className="yl-baby-title">{t("baby.panelTitle")}</p>
       {row("🤱",t("baby.actNurse"),lastNursingTs?since(lastNursingTs):"",()=>{const el=document.getElementById("sec-nursing");if(el)el.scrollIntoView?.({block:"nearest",inline:"start"});})}
@@ -7880,7 +7886,7 @@ function App(){
         {e.item.place&&<span className="yl-tlday-note yl-tlday-place" onClick={ev=>{ev.stopPropagation();openMap(e.item.place);}}><Icon name="pin" size={11}/> {e.item.place}</span>}
         {e.item.type==="expense"&&e.item.amount!=null&&<span className="yl-tlday-note">¥{Number(e.item.amount).toLocaleString()}</span>}
         {e.item.type==="walk"&&(e.item.durationSec||e.item.distanceM)&&<span className="yl-tlday-note">{Math.round((e.item.durationSec||0)/60)}分{e.item.distanceM?` ・ ${(e.item.distanceM/1000).toFixed(1)}km`:""}</span>}
-        {(e.item.type==="event"||e.item.type==="care")&&(()=>{const cm=evCatMeta(evCatOf(e.item));return<span className="yl-tlday-cat"><span className="yl-evcat-dot" style={{background:cm.color}}/>{cm.emoji} {cm.name}</span>;})()}{e.item.repeat&&e.item.repeat!=="none"&&<span className="yl-tlday-note">{repeatTextOf(e.item)}</span>}
+        {(e.item.type==="event"||e.item.type==="care")&&(()=>{const cm=evCatMeta(evCatOf(e.item));return<span className="yl-tlday-cat"><span className="yl-evcat-dot" style={{background:cm.color}}/><EmojiIcon emoji={cm.emoji} size={15}/> {cm.name}</span>;})()}{e.item.repeat&&e.item.repeat!=="none"&&<span className="yl-tlday-note">{repeatTextOf(e.item)}</span>}
         {(()=>{const sp=itemSpan(e.item);if(!sp||sp.end<=sp.start||!calDay)return null;return<span className="yl-tlday-note">{t("cal.dayOfSpan",{n:daysBetween(sp.start,calDay)+1,total:daysBetween(sp.start,sp.end)+1})}</span>;})()}
       </span>
     </li>
@@ -8521,7 +8527,7 @@ function App(){
               <p className="yl-share-members-title">{t("share.participantsTitle")}</p>
               {uids.map(uid=>{const pr=profs[uid]||{};const nm=uid===fireUser.uid?((meName&&meName.trim())||fireUser.displayName||pr.name||""):pr.name||"";const em=uid===fireUser.uid?(fireUser.email||""):pr.email||"";return(
                 <div key={uid} className="yl-share-member-row">
-                  <span className="yl-share-member-name">{nm||t("share.noName")}{uid===household.ownerUid?" 👑":""}{uid===fireUser.uid?"（"+t("share.you")+"）":""}</span>
+                  <span className="yl-share-member-name">{nm||t("share.noName")}{uid===household.ownerUid?" ★":""}{uid===fireUser.uid?"（"+t("share.you")+"）":""}</span>
                   {em&&<span className="yl-share-member-mail">{em}</span>}
                   {isOwner&&uid!==fireUser.uid&&uid!==household.ownerUid&&<button className="yl-health-del" style={{position:"static"}} onClick={()=>removeParticipant(uid)} disabled={shareLoading}>{t("share.removeBtn")}</button>}
                 </div>);})}
@@ -8532,7 +8538,7 @@ function App(){
               <p className="yl-share-members-title">{t("sitter.title")}</p>
               <p className="yl-set-desc">{t("sitter.desc")}</p>
               {isOwner&&(<>
-                <div className="yl-chiprow" style={{margin:"8px 0"}}>{shared.map(m=>(<button key={m.id} type="button" className={"yl-chip"+(sitSel.indexOf(m.id)>=0?" on":"")} onClick={()=>setSitSel(p=>p.indexOf(m.id)>=0?p.filter(x=>x!==m.id):[...p,m.id])}>{memberEmojiOf(m)} {m.name}</button>))}</div>
+                <div className="yl-chiprow" style={{margin:"8px 0"}}>{shared.map(m=>(<button key={m.id} type="button" className={"yl-chip"+(sitSel.indexOf(m.id)>=0?" on":"")} onClick={()=>setSitSel(p=>p.indexOf(m.id)>=0?p.filter(x=>x!==m.id):[...p,m.id])}>{avatarNode(m,"xs")} {m.name}</button>))}</div>
                 {shared.length===0&&<p className="yl-set-desc">{t("sitter.noSharedMembers")}</p>}
                 <div className="yl-chiprow" style={{marginBottom:8}}>
                   <button type="button" className={"yl-chip"+(!sitWrite?" on":"")} onClick={()=>setSitWrite(false)}>{t("sitter.viewOnly")}</button>
@@ -8552,7 +8558,7 @@ function App(){
               {sitterUids.length>0&&(<div style={{marginTop:10}}><p className="yl-share-members-title">{t("sitter.activeTitle")}</p>{sitterUids.map(uid=>{const e=sitters[uid];const expMs=e&&e.expiresAt&&typeof e.expiresAt.toMillis==="function"?e.expiresAt.toMillis():0;return(<div key={uid} className="yl-share-member-row"><span className="yl-share-member-name">{(e.memberIds||[]).map(id=>{const m=members.find(x=>x.id===id);return m?m.name:id;}).join("、")} ・ {e.canWrite?t("sitter.canWrite"):t("sitter.viewOnly")}{expMs?" ・ "+t("sitter.untilLine",{date:fmtDate(iso(new Date(expMs)))}):""}</span>{isOwner&&<button className="yl-health-del" style={{position:"static"}} onClick={()=>removeSitterUid(uid)}>{t("share.removeBtn")}</button>}</div>);})}</div>)}
             </div>);})()}
           {fsSubError&&(<div className="yl-share-syncerr"><p className="yl-share-syncerr-text">{t("share.syncError")}</p><button className="yl-btn-ghost sm" onClick={retryFsSync}>{t("share.retry")}</button></div>)}
-          {(()=>{const list=members.filter(m=>m&&m.id!=="me");return list.length>0&&(<div className="yl-share-members"><p className="yl-share-members-title">{t("share.memberListTitle")}</p>{list.map(m=>{const priv=visOf(m)==="private";const confirming=visConfirmId===m.id;return(<div key={m.id} className="yl-share-member-row"><span className="yl-share-member-name">{memberEmojiOf(m)} {m.name}</span>{confirming?(<span className="yl-vis-confirm"><span className="yl-vis-confirm-q">{t("share.visConfirmQ",{name:m.name})}</span><button type="button" className="yl-pill vis yl-vis-btn" onClick={()=>toggleMemberVis(m)}>{t("vis.showFamily")}</button><button type="button" className="yl-pill vis private yl-vis-btn" onClick={()=>setVisConfirmId(null)}>{t("common.cancel")}</button></span>):(<button type="button" className={"yl-pill vis yl-vis-btn"+(priv?" private":"")} onClick={()=>toggleMemberVis(m)} aria-pressed={!priv} title={priv?t("vis.titlePrivate"):t("vis.titleShared")}>{priv?<><Icon name="shield" size={11}/> {t("vis.private")}</>:<><Icon name="users" size={11}/> {t("vis.shared")}</>}<span aria-hidden="true">›</span></button>)}</div>);})}</div>);})()}
+          {(()=>{const list=members.filter(m=>m&&m.id!=="me");return list.length>0&&(<div className="yl-share-members"><p className="yl-share-members-title">{t("share.memberListTitle")}</p>{list.map(m=>{const priv=visOf(m)==="private";const confirming=visConfirmId===m.id;return(<div key={m.id} className="yl-share-member-row"><span className="yl-share-member-name">{avatarNode(m,"xs")} {m.name}</span>{confirming?(<span className="yl-vis-confirm"><span className="yl-vis-confirm-q">{t("share.visConfirmQ",{name:m.name})}</span><button type="button" className="yl-pill vis yl-vis-btn" onClick={()=>toggleMemberVis(m)}>{t("vis.showFamily")}</button><button type="button" className="yl-pill vis private yl-vis-btn" onClick={()=>setVisConfirmId(null)}>{t("common.cancel")}</button></span>):(<button type="button" className={"yl-pill vis yl-vis-btn"+(priv?" private":"")} onClick={()=>toggleMemberVis(m)} aria-pressed={!priv} title={priv?t("vis.titlePrivate"):t("vis.titleShared")}>{priv?<><Icon name="shield" size={11}/> {t("vis.private")}</>:<><Icon name="users" size={11}/> {t("vis.shared")}</>}<span aria-hidden="true">›</span></button>)}</div>);})}</div>);})()}
           {hasLocalMembers&&(<div className="yl-share-push"><p className="yl-share-desc">{t("share.pushDesc")}</p><button className="yl-btn-primary" onClick={manualPushLocal} disabled={fsPushBusy}>{t("share.pushLocal")}</button></div>)}
           <div className="yl-modal-btns">
             <button className="yl-modal-cancel" onClick={()=>setShowShareModal(false)}>{t("common.close")}</button>
@@ -8573,13 +8579,13 @@ function App(){
     return(
       <div className="yl-ob yl-langfirst">
         <div className="yl-ob-inner">
-          <div className="yl-ob-emoji">🐾</div>
+          <div className="yl-ob-emoji"><Icon name="paw" size={26}/></div>
           <h1 className="yl-langfirst-brand">LoaLife</h1>
           <p className="yl-langfirst-tagline"><span>ごはん、散歩、病院の予定。ペットと子どもの毎日を、ここに。</span><span>Meals, walks, vet visits. Your pets’ and kids’ days, right here.</span><span>Comida, paseos y citas médicas. El día a día de tus mascotas y tus hijos, en un solo lugar.</span><span>吃饭、散步、就医安排。宠物和孩子的每一天，都在这里。</span></p>
           <div className="yl-ob-preview" aria-hidden="true"><p className="yl-ob-preview-title">{t("ob.previewTitle")}</p><div className="yl-ob-preview-row"><span>{t("ob.previewMeal")}</span><span className="yl-ob-preview-check">✓</span></div><div className="yl-ob-preview-row"><span>{t("ob.previewWalk")}</span><span className="yl-ob-preview-check">✓</span></div><div className="yl-ob-preview-row"><span>{t("ob.previewPlan")}</span></div><div className="yl-ob-preview-row"><span>{t("ob.previewCard")}</span></div><p className="yl-ob-preview-note">{t("ob.previewNote")}</p></div>
           <p className="yl-langfirst-lead"><span>言語を選択</span><span>Choose your language</span><span>Elige tu idioma</span><span>选择语言</span></p>
           <div className="yl-theme-seg yl-langfirst-seg" role="group" aria-label="言語 / Language / Idioma / 语言">
-            {[["ja","日本語","🇯🇵"],["en","English","🇺🇸"],["es","Español","🇪🇸"],["zh","简体中文","🇨🇳"]].map(([v,label,flag])=>(
+            {[["ja","日本語","JA"],["en","English","EN"],["es","Español","ES"],["zh","简体中文","ZH"]].map(([v,label,flag])=>(
               <button key={v} className={"yl-theme-opt"+(lang===v?" on":"")} onClick={()=>setLang(v)} aria-pressed={lang===v}>
                 <span aria-hidden="true">{flag}</span> <span>{label}</span>
               </button>
@@ -8605,7 +8611,7 @@ function App(){
       )}
       {onboarding&&(
         <div className="yl-ob">
-          {obStep===0&&<div className="yl-ob-inner"><div className="yl-ob-emoji">🏠</div><h1 className="yl-ob-title">{t("common.foot")}</h1><p className="yl-ob-sub">{t("ob.sub")}</p><div className="yl-ob-preview" aria-hidden="true"><p className="yl-ob-preview-title">{t("ob.previewTitle")}</p><div className="yl-ob-preview-row"><span>{t("ob.previewMeal")}</span><span className="yl-ob-preview-check">✓</span></div><div className="yl-ob-preview-row"><span>{t("ob.previewWalk")}</span><span className="yl-ob-preview-check">✓</span></div><div className="yl-ob-preview-row"><span>{t("ob.previewPlan")}</span></div><div className="yl-ob-preview-row"><span>{t("ob.previewCard")}</span></div><p className="yl-ob-preview-note">{t("ob.previewNote")}</p></div><div className="yl-ob-values"><p>{t("ob.value1")}</p><p>{t("ob.value2")}</p><p>{t("ob.value3")}</p></div><button className="yl-ob-btn" onClick={loadSample}>{t("ob.trySample")}</button><button className="yl-ob-link" onClick={()=>setObStep(1)}>{t("ob.start")}</button><button className="yl-ob-link" onClick={()=>{setObCardOnly(true);setObKind("pet");setObSpecies("dog");setObStep(1);}}>{t("ob.cardOnly")}</button>{obRestoreConfirm?(
+          {obStep===0&&<div className="yl-ob-inner"><div className="yl-ob-emoji"><Icon name="home" size={26}/></div><h1 className="yl-ob-title">{t("common.foot")}</h1><p className="yl-ob-sub">{t("ob.sub")}</p><div className="yl-ob-preview" aria-hidden="true"><p className="yl-ob-preview-title">{t("ob.previewTitle")}</p><div className="yl-ob-preview-row"><span>{t("ob.previewMeal")}</span><span className="yl-ob-preview-check">✓</span></div><div className="yl-ob-preview-row"><span>{t("ob.previewWalk")}</span><span className="yl-ob-preview-check">✓</span></div><div className="yl-ob-preview-row"><span>{t("ob.previewPlan")}</span></div><div className="yl-ob-preview-row"><span>{t("ob.previewCard")}</span></div><p className="yl-ob-preview-note">{t("ob.previewNote")}</p></div><div className="yl-ob-values"><p>{t("ob.value1")}</p><p>{t("ob.value2")}</p><p>{t("ob.value3")}</p></div><button className="yl-ob-btn" onClick={loadSample}>{t("ob.trySample")}</button><button className="yl-ob-link" onClick={()=>setObStep(1)}>{t("ob.start")}</button><button className="yl-ob-link" onClick={()=>{setObCardOnly(true);setObKind("pet");setObSpecies("dog");setObStep(1);}}>{t("ob.cardOnly")}</button>{obRestoreConfirm?(
             <div className="yl-restore-confirm" style={{marginTop:12,textAlign:"left"}}>
               <p className="yl-set-warn" style={{margin:"0 0 8px"}}>{t("backup.restoreWarn")}</p>
               <label className="yl-addbtn sm" style={{display:"inline-flex",cursor:"pointer"}}><Icon name="folder" size={14}/> {t("backup.chooseFile")}<input type="file" accept="application/json,.json" style={{display:"none"}} onChange={importData}/></label>
@@ -8614,16 +8620,16 @@ function App(){
           ):(
             <button className="yl-ob-link" onClick={()=>setObRestoreConfirm(true)}>{t("ob.haveBackup")}</button>
           )}</div>}
-          {obStep===1&&<div className="yl-ob-inner"><h2 className="yl-ob-h2">{t("ob.h2")}</h2>{!obKind?<div className="yl-ob-choices"><button className="yl-ob-choice" onClick={()=>{setObKind("pet");setObEmoji(petEmojisFor(obSpecies)[0]);setObAvatar("");}}>{t("ob.choicePet")}</button><button className="yl-ob-choice" onClick={()=>{setObKind("me");setObEmoji(PERSON_EMOJIS[0]);setObAvatar("");}}>{t("ob.choiceMe")}</button><button className="yl-ob-choice" onClick={()=>{setObKind("person");setObEmoji(personEmojisFor(obPersonType)[0]);setObAvatar("");}}>{t("ob.choicePerson")}</button><button className="yl-ob-link" onClick={finishOnboarding}>{t("ob.skip")}</button></div>:<div className="yl-ob-form">{obKind==="pet"&&<div className="yl-kindrow">{SPECIES.map(s=><button key={s.key} className={"yl-kindbtn sm"+(obSpecies===s.key?" on":"")} onClick={()=>{setObSpecies(s.key);setObEmoji(prev=>petEmojisFor(s.key).includes(prev)?prev:petEmojisFor(s.key)[0]);}}>{s.emoji} {lblOf(s)}</button>)}</div>}{obKind==="person"&&<div className="yl-kindrow">{PERSON_TYPES.map(pt=><button key={pt.k} className={"yl-kindbtn sm col"+(obPersonType===pt.k?" on":"")} onClick={()=>{setObPersonType(pt.k);setObAvatar("");setObEmoji(e=>followPersonEmoji(e,obPersonType,pt.k));}}><span className="kb-emoji">{pt.emoji}</span><span className="kb-label">{lOf(pt)}</span></button>)}</div>}<div className="yl-emoji-row">{(obKind==="pet"?petEmojisFor(obSpecies):obKind==="person"?personEmojisFor(obPersonType):PERSON_EMOJIS).map(e=><button key={e} className={"yl-emoji"+(!obAvatar&&obEmoji===e?" on":"")} onClick={()=>{setObAvatar("");setObEmoji(e);}}>{e}</button>)}<label className={"yl-emoji yl-emoji-photo"+(obAvatar?" on":"")} title={t("ob.photoIcon")}>{obAvatar&&photos[obAvatar]?<img className="yl-emoji-photoimg" src={photos[obAvatar]} alt=""/>:<Icon name="camera" size={17}/>}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickObAvatar}/></label></div><p className="yl-ob-iconhint">{t("ob.iconHintPre")}<Icon name="camera" size={12}/>{t("ob.iconHintPost")}</p>{!obAvatar&&(obKind==="me"||obKind==="person")&&isToneableEmoji(obEmoji)&&<div className="yl-kindrow" style={{marginTop:6}}><span className="yl-set-desc">{t("prof.skinTone")}</span>{SKIN_TONES.map(tn=>(<button key={tn.key||"def"} type="button" className={"yl-emoji"+(obSkinTone===tn.key?" on":"")} title={tn.key?t(toneTitleKey(tn.key)):""} onClick={()=>setObSkinTone(tn.key)}>{emojiWithTone(obEmoji,tn.key)}</button>))}</div>}<IMEInput className="yl-input" value={obName} onChange={setObName} onKeyDown={e=>e.key==="Enter"&&finishOnboarding()} placeholder={obKind==="pet"?t("ob.namePetPh"):obKind==="me"?t("ob.nameMePh"):t("ob.namePersonPh")} autoFocus/><label className="yl-opt" style={{width:"100%",marginTop:8}}>{t("ob.birthday")}<BdayInput value={obBirthday} onChange={setObBirthday}/></label><button className="yl-ob-btn" onClick={finishOnboarding}>{obCardOnly?t("ob.cardOnlyStart"):t("ob.registerStart")}</button><button className="yl-ob-link" onClick={()=>{if(obCardOnly){setObCardOnly(false);setObStep(0);setObKind(null);}else setObKind(null);}}>{t("ob.back")}</button></div>}</div>}
+          {obStep===1&&<div className="yl-ob-inner"><h2 className="yl-ob-h2">{t("ob.h2")}</h2>{!obKind?<div className="yl-ob-choices"><button className="yl-ob-choice" onClick={()=>{setObKind("pet");setObEmoji(petEmojisFor(obSpecies)[0]);setObAvatar("");}}>{t("ob.choicePet")}</button><button className="yl-ob-choice" onClick={()=>{setObKind("me");setObEmoji(PERSON_EMOJIS[0]);setObAvatar("");}}>{t("ob.choiceMe")}</button><button className="yl-ob-choice" onClick={()=>{setObKind("person");setObEmoji(personEmojisFor(obPersonType)[0]);setObAvatar("");}}>{t("ob.choicePerson")}</button><button className="yl-ob-link" onClick={finishOnboarding}>{t("ob.skip")}</button></div>:<div className="yl-ob-form">{obKind==="pet"&&<div className="yl-kindrow">{SPECIES.map(s=><button key={s.key} className={"yl-kindbtn sm"+(obSpecies===s.key?" on":"")} onClick={()=>{setObSpecies(s.key);setObEmoji(prev=>petEmojisFor(s.key).includes(prev)?prev:petEmojisFor(s.key)[0]);}}><EmojiIcon emoji={s.emoji} size={15}/> {lblOf(s)}</button>)}</div>}{obKind==="person"&&<div className="yl-kindrow">{PERSON_TYPES.map(pt=><button key={pt.k} className={"yl-kindbtn sm col"+(obPersonType===pt.k?" on":"")} onClick={()=>{setObPersonType(pt.k);setObAvatar("");setObEmoji(e=>followPersonEmoji(e,obPersonType,pt.k));}}><span className="kb-emoji"><EmojiIcon emoji={pt.emoji} size={18}/></span><span className="kb-label">{lOf(pt)}</span></button>)}</div>}<div className="yl-emoji-row"><label className={"yl-emoji yl-emoji-photo"+(obAvatar?" on":"")} title={t("ob.photoIcon")}>{obAvatar&&photos[obAvatar]?<img className="yl-emoji-photoimg" src={photos[obAvatar]} alt=""/>:<Icon name="camera" size={17}/>}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickObAvatar}/></label></div><p className="yl-ob-iconhint">{t("ob.iconHintPre")}<Icon name="camera" size={12}/>{t("ob.iconHintPost")}</p><IMEInput className="yl-input" value={obName} onChange={setObName} onKeyDown={e=>e.key==="Enter"&&finishOnboarding()} placeholder={obKind==="pet"?t("ob.namePetPh"):obKind==="me"?t("ob.nameMePh"):t("ob.namePersonPh")} autoFocus/><label className="yl-opt" style={{width:"100%",marginTop:8}}>{t("ob.birthday")}<BdayInput value={obBirthday} onChange={setObBirthday}/></label><button className="yl-ob-btn" onClick={finishOnboarding}>{obCardOnly?t("ob.cardOnlyStart"):t("ob.registerStart")}</button><button className="yl-ob-link" onClick={()=>{if(obCardOnly){setObCardOnly(false);setObStep(0);setObKind(null);}else setObKind(null);}}>{t("ob.back")}</button></div>}</div>}
         </div>
       )}
 
       <div className="yl-wrap">
         {!onboarding&&sampleMode&&(
-          <div className="yl-samplebar"><span>🧪 {t("sample.banner")}</span><button className="yl-samplebar-btn" onClick={()=>setConfirmReset(true)}>{t("sample.start")}</button></div>
+          <div className="yl-samplebar"><span>{t("sample.banner")}</span><button className="yl-samplebar-btn" onClick={()=>setConfirmReset(true)}>{t("sample.start")}</button></div>
         )}
         {!onboarding&&sitterCtx&&(
-          <div className="yl-samplebar yl-sitterbar"><span>🐾 {t("sitter.banner",{date:fmtDate(iso(new Date(sitterCtx.expiresAt)))})} ・ {sitterCtx.canWrite?t("sitter.canWrite"):t("sitter.viewOnly")}</span><button className="yl-samplebar-btn" onClick={()=>{setShowShareModal(true);setShareStep("menu");}}>{t("sitter.leaveBtn")}</button></div>
+          <div className="yl-samplebar yl-sitterbar"><span>{t("sitter.banner",{date:fmtDate(iso(new Date(sitterCtx.expiresAt)))})} ・ {sitterCtx.canWrite?t("sitter.canWrite"):t("sitter.viewOnly")}</span><button className="yl-samplebar-btn" onClick={()=>{setShowShareModal(true);setShareStep("menu");}}>{t("sitter.leaveBtn")}</button></div>
         )}
         <header className="yl-head">
           <div className="yl-head-row">
@@ -8668,11 +8674,11 @@ function App(){
           <div className="yl-petform">
             <div className="yl-petform-head"><span className="yl-petform-title">{t("member.addTitle")}</span><button type="button" className="yl-petform-x" onClick={cancelAdd} aria-label={t("common.cancel")}>×</button></div>
             <div className="yl-kindrow"><button className={"yl-kindbtn"+(newKind==="pet"?" on":"")} onClick={()=>{setNewKind("pet");setNewEmoji(petEmojisFor(newSpecies)[0]);setNewAvatar("");}}>{t("member.kindPetBtn")}</button><button className={"yl-kindbtn"+(newKind==="person"?" on":"")} onClick={()=>{setNewKind("person");setNewEmoji(personEmojisFor(newPersonType)[0]);setNewAvatar("");}}>{t("member.kindPersonBtn")}</button></div>
-            {newKind==="pet"&&<div className="yl-kindrow">{SPECIES.map(s=><button key={s.key} className={"yl-kindbtn sm"+(newSpecies===s.key?" on":"")} onClick={()=>{setNewSpecies(s.key);setNewEmoji(prev=>petEmojisFor(s.key).includes(prev)?prev:petEmojisFor(s.key)[0]);}}>{s.emoji} {lblOf(s)}</button>)}</div>}
+            {newKind==="pet"&&<div className="yl-kindrow">{SPECIES.map(s=><button key={s.key} className={"yl-kindbtn sm"+(newSpecies===s.key?" on":"")} onClick={()=>{setNewSpecies(s.key);setNewEmoji(prev=>petEmojisFor(s.key).includes(prev)?prev:petEmojisFor(s.key)[0]);}}><EmojiIcon emoji={s.emoji} size={15}/> {lblOf(s)}</button>)}</div>}
             {newKind==="pet"&&newSpecies==="other"&&<label className="yl-opt" style={{width:"100%"}}>{t("member.kindText")}<IMEInput className="yl-input" value={newKindText} onChange={setNewKindText} placeholder={t("ph.kindText")}/></label>}
-            {newKind==="person"&&<div className="yl-kindrow">{PERSON_TYPES.map(pt=><button key={pt.k} className={"yl-kindbtn sm col"+(newPersonType===pt.k?" on":"")} onClick={()=>{setNewPersonType(pt.k);setNewAvatar("");setNewEmoji(e=>followPersonEmoji(e,newPersonType,pt.k));}}><span className="kb-emoji">{pt.emoji}</span><span className="kb-label">{lOf(pt)}</span></button>)}</div>}
-            <div className="yl-emoji-row">{emojiSet.map(e=><button key={e} className={"yl-emoji"+(!newAvatar&&newEmoji===e?" on":"")} onClick={()=>{setNewAvatar("");setNewEmoji(e);}}>{e}</button>)}<label className={"yl-emoji yl-emoji-photo"+(newAvatar?" on":"")} title={t("a11y.photoAsIcon")}>{newAvatar&&photos[newAvatar]?<img className="yl-emoji-photoimg" src={photos[newAvatar]} alt=""/>:<Icon name="camera" size={17}/>}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickNewAvatar}/></label></div>
-            {newKind==="person"&&isToneableEmoji(newEmoji)&&<div className="yl-kindrow" style={{marginTop:6}}><span className="yl-set-desc">{t("prof.skinTone")}</span>{SKIN_TONES.map(tn=>(<button key={tn.key||"def"} type="button" className={"yl-emoji"+(newSkinTone===tn.key?" on":"")} title={tn.key?t(toneTitleKey(tn.key)):""} onClick={()=>setNewSkinTone(tn.key)}>{emojiWithTone(newEmoji,tn.key)}</button>))}</div>}
+            {newKind==="person"&&<div className="yl-kindrow">{PERSON_TYPES.map(pt=><button key={pt.k} className={"yl-kindbtn sm col"+(newPersonType===pt.k?" on":"")} onClick={()=>{setNewPersonType(pt.k);setNewAvatar("");setNewEmoji(e=>followPersonEmoji(e,newPersonType,pt.k));}}><span className="kb-emoji"><EmojiIcon emoji={pt.emoji} size={18}/></span><span className="kb-label">{lOf(pt)}</span></button>)}</div>}
+            <div className="yl-emoji-row"><label className={"yl-emoji yl-emoji-photo"+(newAvatar?" on":"")} title={t("a11y.photoAsIcon")}>{newAvatar&&photos[newAvatar]?<img className="yl-emoji-photoimg" src={photos[newAvatar]} alt=""/>:<Icon name="camera" size={17}/>}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickNewAvatar}/></label></div>
+            
             <div className="yl-petform-row"><IMEInput className="yl-input" value={newName} onChange={setNewName} onKeyDown={e=>e.key==="Enter"&&addMember()} placeholder={newKind==="person"?t("ob.namePersonPh"):t("ob.namePetPh")}/><button className="yl-addbtn" onClick={addMember}>{t("member.registerBtn")}</button></div>
             <label className="yl-opt" style={{marginTop:10}}>{t("prof.birthday")}<BdayInput value={newBirthday} onChange={setNewBirthday}/></label>
             {inHousehold&&<div style={{marginTop:10}}><VisibilityToggle value={newVisibility} onChange={setNewVisibility}/></div>}
@@ -8700,13 +8706,13 @@ function App(){
                   onTouchStart={e=>{const t0=e.touches&&e.touches[0];if(t0)heroTouchRef.current={x:t0.clientX,y:t0.clientY};}}
                   onTouchEnd={e=>{const st=heroTouchRef.current;heroTouchRef.current=null;if(!st||heroList.length<2)return;const t1=e.changedTouches&&e.changedTouches[0];if(!t1)return;const dx=t1.clientX-st.x,dy=t1.clientY-st.y;if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.6)return;heroSwipedAtRef.current=Date.now();heroStep(dx<0?1:-1);}}
                   aria-label={pet.name}>
-                  {src?<img key={pet.id} className="yl-homehero-img" src={src} alt=""/>:<span key={pet.id} className="yl-homehero-emoji yl-homehero-img">{memberEmojiOf(pet)}</span>}
+                  {src?<img key={pet.id} className="yl-homehero-img" src={src} alt=""/>:<span key={pet.id} className="yl-homehero-emoji yl-homehero-img">{initialOf(pet.name)}</span>}
                   <span className="yl-homehero-name">{pet.name}</span>
                   {heroList.length>1&&<span className="yl-homehero-dots" aria-hidden="true">{heroList.map(m=><span key={m.id} className={"yl-homehero-dot"+(m.id===pet.id?" on":"")}/>)}</span>}
                 </button>
                 <p className="yl-homehero-date">{fmtDate(todayIso)} ・ {t("hero.quickFor",{name:pet.name})}{(()=>{const n=recordStreak(items);return n>=2?" ・ "+t("streak.label",{n}):"";})()}</p>
                 <div className="yl-homehero-acts" style={{gridTemplateColumns:`repeat(${acts.length},1fr)`}}>
-                  {acts.map((a,ai)=>{const ch=items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===a.title);const logs=(ch&&Array.isArray(ch.log)?ch.log:[]).filter(ts=>iso(new Date(ts))===todayIso);const n=logs.length||(ch&&ch.lastDone===todayIso?1:0);const last=logs.length?fmtClock(Math.max(...logs)):(n&&ch&&ch.lastDoneTs?fmtClock(ch.lastDoneTs):"");const isNext=n===0&&acts.slice(0,ai).every(b=>{const c2=items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===b.title);return c2&&c2.lastDone===todayIso;});return(<button key={a.title} type="button" className={"yl-homehero-act"+(n>0?" done":"")+(isNext?" next":"")} onClick={()=>batchLog(a,[pet.id])}><span className="yl-homehero-act-label">{n>0?"✓ ":""}{t(a.lkey)}</span><span className="yl-homehero-act-sub">{n>0?t("home.todayCountTime",{n,time:last}):t("home.todayNone")}</span></button>);})}
+                  {acts.map((a,ai)=>{const ch=items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===a.title);const logs=(ch&&Array.isArray(ch.log)?ch.log:[]).filter(ts=>iso(new Date(ts))===todayIso);const n=logs.length||(ch&&ch.lastDone===todayIso?1:0);const last=logs.length?fmtClock(Math.max(...logs)):(n&&ch&&ch.lastDoneTs?fmtClock(ch.lastDoneTs):"");const isNext=n===0&&acts.slice(0,ai).every(b=>{const c2=items.find(x=>x.space===pet.id&&x.type==="chore"&&x.title===b.title);return c2&&c2.lastDone===todayIso;});return(<button key={a.title} type="button" className={"yl-homehero-act"+(n>0?" done":"")+(isNext?" next":"")} onClick={()=>batchLog(a,[pet.id])}><span className="yl-homehero-act-label">{n>0?"":""}{t(a.lkey)}</span><span className="yl-homehero-act-sub">{n>0?t("home.todayCountTime",{n,time:last}):t("home.todayNone")}</span></button>);})}
                 </div>
             {members.length>0&&!sampleMode&&(()=>{const heroPet=(homeSpaces.find(m=>m.id===heroSelId)||homeSpaces.find(m=>m.kind==="pet")||homeSpaces[0]);if(!heroPet)return null;const lw=items.filter(x=>x.space===heroPet.id&&x.type==="health"&&x.weight!=null).sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const lf=items.filter(x=>x.space===heroPet.id&&x.type==="feed").sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];const cloneFeed=(src)=>{const rec={...src,id:"q"+Date.now(),date:todayIso,createdAt:Date.now()};delete rec.photo;delete rec.photos;delete rec.byUid;delete rec.byName;delete rec.ownerUid;delete rec.updatedAt;persist(members,[...items,rec]);saveItemToFs(rec).catch(()=>{});beginActionUndo(t("toast.saved"),()=>{persist(members,itemsRef.current.filter(x=>x.id!==rec.id));deleteItemFromFs(rec).catch(()=>{});});};const cloneWeight=(src)=>{const rec={id:"q"+Date.now(),space:src.space,type:"health",date:todayIso,createdAt:Date.now(),weight:src.weight,wunit:src.wunit||"kg"};persist(members,[...items,rec]);saveItemToFs(rec).catch(()=>{});beginActionUndo(t("toast.saved"),()=>{persist(members,itemsRef.current.filter(x=>x.id!==rec.id));deleteItemFromFs(rec).catch(()=>{});});};if(!lw&&!lf)return null;return(<div className="yl-quickrepeat"><span className="yl-quickrepeat-label">{t("quick.title")}</span>{lw&&<button type="button" className="yl-addbtn sm" onClick={()=>cloneWeight(lw)}>{t("quick.weight",{v:lw.weight,u:lw.wunit||"kg"})}</button>}{lf&&<button type="button" className="yl-addbtn sm" onClick={()=>cloneFeed(lf)}>{t("quick.feed")}</button>}<button type="button" className="yl-addbtn sm" onClick={()=>batchLog(BATCH_ACTIONS[1],[heroPet.id])}>{t("quick.med")}</button></div>);})()}
 
@@ -8727,7 +8733,7 @@ function App(){
             {members.length===0&&inHousehold&&!sampleMode&&(
               hasLocalMembers?(
                 <section style={{background:"var(--card)",borderRadius:22,padding:"26px 20px",textAlign:"center",boxShadow:"0 6px 18px rgba(120,80,160,.1)"}}>
-                  <div style={{fontSize:34,lineHeight:1.1,marginBottom:10}}>👨‍👩‍👧</div>
+                  <div style={{fontSize:34,lineHeight:1.1,marginBottom:10}}><Icon name="users" size={26}/></div>
                   <p style={{margin:"0 0 16px",fontSize:13.5,fontWeight:700,lineHeight:1.7,color:"var(--text-sub)"}}>{t("home.syncPending")}</p>
                   {fsSubError&&<p className="yl-share-error">{t("share.syncError")}</p>}
                   <button className="yl-quick-big" onClick={manualPushLocal} disabled={fsPushBusy}><Icon name="users" size={18}/> {t("share.pushLocal")}</button>
@@ -8735,7 +8741,7 @@ function App(){
                 </section>
               ):(
                 <section style={{background:"var(--card)",borderRadius:22,padding:"26px 20px",textAlign:"center",boxShadow:"0 6px 18px rgba(120,80,160,.1)"}}>
-                  <div style={{fontSize:34,lineHeight:1.1,marginBottom:10}}>👨‍👩‍👧</div>
+                  <div style={{fontSize:34,lineHeight:1.1,marginBottom:10}}><Icon name="users" size={26}/></div>
                   <p style={{margin:"0",fontSize:13.5,fontWeight:700,lineHeight:1.7,color:"var(--text-sub)"}}>{t("home.noDataHere")}</p>
                   {fsSubError&&<><p className="yl-share-error" style={{marginTop:12}}>{t("share.syncError")}</p><button className="yl-btn-ghost sm" onClick={retryFsSync}>{t("share.retry")}</button></>}
                 </section>
@@ -8744,7 +8750,7 @@ function App(){
             {/* 初見（メンバー未登録）だけに出す追加導線。登録済みユーザーには表示しない */}
             {members.length===0&&!(inHousehold&&!sampleMode)&&(
               <section style={{background:"var(--card)",borderRadius:22,padding:"26px 20px",textAlign:"center",boxShadow:"0 6px 18px rgba(120,80,160,.1)"}}>
-                <div style={{fontSize:34,lineHeight:1.1,marginBottom:10}}>🐶🐱</div>
+                <div style={{fontSize:34,lineHeight:1.1,marginBottom:10}}><Icon name="paw" size={26}/></div>
                 <p style={{margin:"0 0 6px",fontSize:18,fontWeight:800,color:"var(--text)"}}>{t("home.welcome")}</p>
                 <p style={{margin:"0 0 16px",fontSize:13.5,fontWeight:700,lineHeight:1.7,color:"var(--text-sub)"}}>{t("home.welcomeBodyA")}<br/>{t("home.welcomeBodyB")}</p>
                 <button className="yl-quick-big" onClick={()=>setAdding(true)}><Icon name="plus" size={18}/> {t("home.registerCta")}</button>
@@ -8845,7 +8851,7 @@ function App(){
               <span className="yl-layer-label">{t("home.layerToday")}</span>
               {todayBirthdays.length>0&&(
                 <section className="yl-bday-cheer">
-                  <span className="yl-bday-cheer-ico">🎂</span>
+                  <span className="yl-bday-cheer-ico"><Icon name="cake" size={26}/></span>
                   <div className="yl-bday-cheer-body">
                     <p className="yl-bday-cheer-title">{t("home.bdayCheerTitle",{names:todayBirthdays.map(a=>a.name+(a.years?t("home.bdayAgeSuffix",{y:a.years}):"")).join("・")})}</p>
                     <p className="yl-bday-cheer-sub">{t("home.bdayCheerSub")}</p>
@@ -8856,7 +8862,7 @@ function App(){
                 <section className="yl-bday-section compact">
                   {upcomingAnnivRest.slice(0,3).map(a=>(
                     <div key={a.key} className="yl-bday-row">
-                      <span className="yl-bday-emoji">{a.emoji}</span>
+                      <span className="yl-bday-emoji"><EmojiIcon emoji={a.emoji} size={18}/></span>
                       <span className="yl-bday-name">{a.name}<span className="yl-bday-kind">{a.kind==="gotcha"?t("home.annivGotcha"):a.kind==="self"?"":t("home.annivBday")}</span></span>
                       <span className={"yl-bday-tag"+(a.daysUntil===0?" today":"")}>{a.daysUntil===0?(a.years?(a.kind==="gotcha"?t("home.annivYearsGotcha",{y:a.years}):t("home.annivYearsAge",{y:a.years})):t("home.annivToday")):t("rel.inDays",{d:a.daysUntil})}</span>
                     </div>
@@ -8887,7 +8893,7 @@ function App(){
                 <section className="yl-hero calm">
                   <div className="yl-hero-emoji"><Icon name="sun" size={40} stroke={1.7}/></div>
                   <p className="yl-hero-title">{t("home.calmTitle")}</p>
-                  <p className="yl-hero-sub">{members.length===0?t("home.calmNone"):(()=>{const pets=members.filter(m=>m.kind==="pet");if(pets.length===1)return t("home.calmOnePet",{emoji:memberEmojiOf(pets[0]),name:pets[0].name});if(members.length===1)return t("home.calmOne",{emoji:memberEmojiOf(members[0]),name:members[0].name});return t("home.calmAll",{emojis:members.map(m=>memberEmojiOf(m)).join("")});})()}</p>
+                  <p className="yl-hero-sub">{members.length===0?t("home.calmNone"):(()=>{const pets=members.filter(m=>m.kind==="pet");if(pets.length===1)return t("home.calmOnePet",{name:pets[0].name});if(members.length===1)return t("home.calmOne",{name:members[0].name});return t("home.calmAll");})()}</p>
                 </section>
               ):homeData.todos.length>0&&(
                 <section className="yl-todo">
@@ -9034,7 +9040,7 @@ function App(){
               <p className="yl-set-desc">{t("set.memberOrderDesc")}</p>
               {members.length>0&&<ul className="yl-wxmanage">{sortMembersByOrd(members).map((m,i,arr)=>(
                 <li key={m.id} className="yl-wxmrow">
-                  <span className="yl-wxm-name"><span>{memberEmojiOf(m)}</span> <span className="yl-wxm-nametext">{m.name}</span></span>
+                  <span className="yl-wxm-name">{avatarNode(m,"xs")} <span className="yl-wxm-nametext">{m.name}</span></span>
                   <span className="yl-wxm-acts">
                     <button className="yl-wxm-btn" onClick={()=>moveMember(m.id,-1)} disabled={i===0} aria-label={t("wx.moveUp")}>↑</button>
                     <button className="yl-wxm-btn" onClick={()=>moveMember(m.id,1)} disabled={i===arr.length-1} aria-label={t("wx.moveDown")}>↓</button>
@@ -9045,7 +9051,7 @@ function App(){
             <section className="yl-set-sec" data-setgroup="daily">
               <h3 className="yl-set-title"><Icon name="note" size={16}/> {t("sec.hiddenTitle")}</h3>
               <p className="yl-set-desc">{t("sec.hiddenDesc")}</p>
-              {(()=>{const rows=[];spaces.forEach(sp=>{["record","manage"].forEach(sg=>{hiddenFor(sp.id,sg).forEach(k=>{rows.push({sp,sg,k});});});});if(rows.length===0)return <p className="yl-set-desc">{t("sec.hiddenEmpty")}</p>;return(<ul className="yl-wxmanage">{rows.map(r=>(<li key={r.sp.id+r.sg+r.k} className="yl-wxmrow"><span className="yl-wxm-name"><span>{r.sp.id==="me"?(meEmoji||"🙂"):memberEmojiOf(r.sp)}</span> <span className="yl-wxm-nametext">{r.sp.name} ・ {secTitleOf(r.k)}</span></span><span className="yl-wxm-acts"><button className="yl-addbtn sm" onClick={()=>showSection(r.sp.id,r.sg,r.k)}>{t("sec.showBtn")}</button></span></li>))}</ul>);})()}
+              {(()=>{const rows=[];spaces.forEach(sp=>{["record","manage"].forEach(sg=>{hiddenFor(sp.id,sg).forEach(k=>{rows.push({sp,sg,k});});});});if(rows.length===0)return <p className="yl-set-desc">{t("sec.hiddenEmpty")}</p>;return(<ul className="yl-wxmanage">{rows.map(r=>(<li key={r.sp.id+r.sg+r.k} className="yl-wxmrow"><span className="yl-wxm-name">{avatarNode(r.sp,"xs")} <span className="yl-wxm-nametext">{r.sp.name} ・ {secTitleOf(r.k)}</span></span><span className="yl-wxm-acts"><button className="yl-addbtn sm" onClick={()=>showSection(r.sp.id,r.sg,r.k)}>{t("sec.showBtn")}</button></span></li>))}</ul>);})()}
             </section>
             <section className="yl-set-sec" data-setgroup="backup">
               <h3 className="yl-set-title"><Icon name="download" size={16}/> {t("set.backup")}</h3>
@@ -9112,7 +9118,7 @@ function App(){
             </section>
             <section className="yl-set-sec" data-setgroup="display">
               <h3 className="yl-set-title"><Icon name="globe" size={16}/> {t("set.language")}</h3>
-              {(()=>{const langs=[["ja","日本語","🇯🇵"],["en","English","🇺🇸"],["es","Español","🇪🇸"],["zh","简体中文","🇨🇳"]];const cur=langs.find(x=>x[0]===lang)||langs[0];return(<>
+              {(()=>{const langs=[["ja","日本語","JA"],["en","English","EN"],["es","Español","ES"],["zh","简体中文","ZH"]];const cur=langs.find(x=>x[0]===lang)||langs[0];return(<>
               <button type="button" className="yl-pickrow" onClick={()=>setLangOpen(o=>!o)} aria-expanded={langOpen}>
                 <span aria-hidden="true">{cur[2]}</span> <span>{cur[1]}</span><span className="yl-set-caret">{langOpen?"▲":"▼"}</span>
               </button>
@@ -9194,7 +9200,7 @@ function App(){
             {/* 名刺はプロフィールと別の「渡すもの」なので、専用画面への入口を常時見える場所に置く */}
             {isMemberTab&&activeMember.kind==="pet"&&(
               <button type="button" className="yl-cardentry" onClick={()=>openCardScreen(activeMember)}>
-                <span className="yl-cardentry-ic">💳</span>
+                <span className="yl-cardentry-ic"><Icon name="wallet" size={26}/></span>
                 <span className="yl-cardentry-body"><span className="yl-cardentry-title">{t("card.section")}</span><span className="yl-cardentry-sub">{activeMember.cardPublic?t("card.published"):t("card.unpublished")}</span></span>
                 <span className="yl-cardentry-go" aria-hidden="true">›</span>
               </button>
@@ -9205,7 +9211,7 @@ function App(){
               <button className="yl-profbar-toggle" onClick={()=>setProfileOpen(o=>!o)}>{t("prof.title",{name:isMemberTab?activeMember.name:(meName||t("common.me"))})} {profileOpen?"▲":"▼"}</button>
             </div>
             {(profileOpen||(isMemberTab&&editingId===activeMember.id))&&(<>
-            {!isMemberTab?<section className="yl-hero"><button className="yl-hero-photo" onClick={()=>{setMeNameDraft(meName);setMePicker(true);}} aria-label={t("a11y.editIconName")}>{meAvatar&&photos[meAvatar]?<img src={photos[meAvatar]} alt=""/>:<span className="yl-hero-emoji">{emojiWithTone(meEmoji,meSkinTone)}</span>}</button><div className="yl-hero-body"><h2 className="yl-hero-name">{meName||t("common.me")}</h2><div className="yl-me-bday">{meBdayEdit?<div className="yl-me-bday-edit"><BdayInput value={meBdayDraft} onChange={setMeBdayDraft}/><button className="yl-btn-primary sm" onClick={()=>{persistMeBirthday(meBdayDraft);setMeBdayEdit(false);}}>{t("common.save")}</button><button className="yl-btn-ghost sm" onClick={()=>setMeBdayEdit(false)}>{t("common.cancel")}</button></div>:<button className="yl-me-bday-btn" onClick={()=>{setMeBdayDraft(meBirthday);setMeBdayEdit(true);}}><Icon name="cake" size={13}/> {meBirthday?`${fmtBirthday(meBirthday)}${ageLabel(meBirthday)?`（${ageLabel(meBirthday)}）`:""}`:t("me.setBirthday")}</button>}</div></div><button className="yl-hero-edit" onClick={()=>{setMeNameDraft(meName);setMePicker(true);}} aria-label={t("a11y.editIconName")}><Icon name="pencil" size={17}/></button></section>:(
+            {!isMemberTab?<section className="yl-hero"><button className="yl-hero-photo" onClick={()=>{setMeNameDraft(meName);setMePicker(true);}} aria-label={t("a11y.editIconName")}>{meAvatar&&photos[meAvatar]?<img src={photos[meAvatar]} alt=""/>:<span className="yl-hero-emoji">{initialOf(meName||t("common.me"))}</span>}</button><div className="yl-hero-body"><h2 className="yl-hero-name">{meName||t("common.me")}</h2><div className="yl-me-bday">{meBdayEdit?<div className="yl-me-bday-edit"><BdayInput value={meBdayDraft} onChange={setMeBdayDraft}/><button className="yl-btn-primary sm" onClick={()=>{persistMeBirthday(meBdayDraft);setMeBdayEdit(false);}}>{t("common.save")}</button><button className="yl-btn-ghost sm" onClick={()=>setMeBdayEdit(false)}>{t("common.cancel")}</button></div>:<button className="yl-me-bday-btn" onClick={()=>{setMeBdayDraft(meBirthday);setMeBdayEdit(true);}}><Icon name="cake" size={13}/> {meBirthday?`${fmtBirthday(meBirthday)}${ageLabel(meBirthday)?`（${ageLabel(meBirthday)}）`:""}`:t("me.setBirthday")}</button>}</div></div><button className="yl-hero-edit" onClick={()=>{setMeNameDraft(meName);setMePicker(true);}} aria-label={t("a11y.editIconName")}><Icon name="pencil" size={17}/></button></section>:(
               <section className="yl-petstatus">
                 <div className="yl-petstatus-head">
                   {editingId===activeMember.id?(
@@ -9213,12 +9219,12 @@ function App(){
                       <div className="yl-editsec">
                         <p className="yl-editsec-title">{t("prof.secBasic")}</p>
                         <div className="yl-editavatar">
-                          {editAvatar&&photos[editAvatar]?<img className="yl-avatar lg" src={photos[editAvatar]} alt=""/>:<span className="yl-editavatar-emoji">{emojiWithTone(editEmoji||activeMember.emoji,editSkinTone)}</span>}
+                          {editAvatar&&photos[editAvatar]?<img className="yl-avatar lg" src={photos[editAvatar]} alt=""/>:<span className="yl-editavatar-emoji">{initialOf(activeMember.name)}</span>}
                           <label className="yl-editavatar-btn"><Icon name="camera" size={14}/> {t("prof.usePhoto")}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickAvatar}/></label>
                           {editAvatar&&<button className="yl-editavatar-clear" onClick={()=>setEditAvatar("")}>{t("prof.backToEmoji")}</button>}
                         </div>
-                        <div className="yl-emoji-row" style={{marginTop:8}}>{(activeMember.kind==="person"?personEmojisFor(editPersonType):petEmojisFor(activeMember.species)).map(e=>(<button key={e} type="button" className={"yl-emoji"+(!editAvatar&&editEmoji===e?" on":"")} onClick={()=>{setEditAvatar("");setEditEmoji(e);}}>{e}</button>))}</div>
-                        {activeMember.kind==="person"&&isToneableEmoji(editEmoji)&&<div className="yl-kindrow" style={{marginTop:6}}><span className="yl-set-desc">{t("prof.skinTone")}</span>{SKIN_TONES.map(tn=>(<button key={tn.key||"def"} type="button" className={"yl-emoji"+(editSkinTone===tn.key?" on":"")} title={tn.key?t(toneTitleKey(tn.key)):""} onClick={()=>setEditSkinTone(tn.key)}>{emojiWithTone(editEmoji,tn.key)}</button>))}</div>}
+                        
+                        
                         <IMEInput className="yl-input sm" value={editName} onChange={setEditName} onKeyDown={e=>e.key==="Enter"&&saveRename(activeMember.id)} placeholder={t("ph.name")}/>
                         {activeMember.kind==="person"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="smile" size={14}/> {t("prof.nickname")}<input className="yl-input sm" style={{marginTop:4}} value={editNickname} onChange={e=>setEditNickname(e.target.value)} placeholder={t("ph.nickname")}/></label>}
                         <label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="cake" size={14}/> {t("prof.birthday")}<BdayInput value={editBirthday} onChange={setEditBirthday}/></label>
@@ -9610,7 +9616,7 @@ function App(){
                     <ul className="yl-doc-list">
                       {docsForTab.map(d=>{const km=docKindMeta(d.kind,curKind);const exp=docExpiryState(d);return(
                         <li key={d.id} className="yl-doc-item">
-                          <span className="yl-doc-emoji">{km.emoji}</span>
+                          <span className="yl-doc-emoji"><EmojiIcon emoji={km.emoji} size={18}/></span>
                           <div className="yl-doc-body">
                             <span className="yl-doc-title">{d.title||km.label}</span>
                             <span className="yl-doc-meta">{km.label}{d.date?" ・ "+fmtDate(d.date):""}{d.expiry?" ・ "+t("docs.expiry")+": "+fmtDate(d.expiry):""}</span>
@@ -9659,7 +9665,7 @@ function App(){
                       {[...healthRecords].reverse().slice(0,6).map(r=>(
                         <li key={r.id} className="yl-health-item">
                           <span className="yl-health-date">{fmtDate(r.date)}</span>
-                          <span className="yl-health-vals">{r.weight!=null&&<span>{r.weight}{r.wunit||"kg"}</span>}{r.height!=null&&<span>{r.height}cm</span>}{r.headCirc!=null&&<span>{t("health.headCirc")} {r.headCirc}cm</span>}{(r.bpSys!=null||r.bpDia!=null)&&<span>{t("health.bpPrefix")}{r.bpSys??"–"}/{r.bpDia??"–"}</span>}{r.temp!=null&&<span>{r.temp}℃</span>}{r.glucose!=null&&<span>{t("health.glucosePrefix")}{r.glucose}</span>}{r.metrics&&customDefs.map(d=>r.metrics[d.id]!=null?<span key={d.id}>{d.name} {r.metrics[d.id]}{d.unit}</span>:null)}{r.condition&&condMeta(r.condition)&&<span>{condMeta(r.condition).emoji}{condMeta(r.condition).label}</span>}</span>
+                          <span className="yl-health-vals">{r.weight!=null&&<span>{r.weight}{r.wunit||"kg"}</span>}{r.height!=null&&<span>{r.height}cm</span>}{r.headCirc!=null&&<span>{t("health.headCirc")} {r.headCirc}cm</span>}{(r.bpSys!=null||r.bpDia!=null)&&<span>{t("health.bpPrefix")}{r.bpSys??"–"}/{r.bpDia??"–"}</span>}{r.temp!=null&&<span>{r.temp}℃</span>}{r.glucose!=null&&<span>{t("health.glucosePrefix")}{r.glucose}</span>}{r.metrics&&customDefs.map(d=>r.metrics[d.id]!=null?<span key={d.id}>{d.name} {r.metrics[d.id]}{d.unit}</span>:null)}{r.condition&&condMeta(r.condition)&&<span><EmojiIcon emoji={condMeta(r.condition).emoji} size={14}/>{condMeta(r.condition).label}</span>}</span>
                           {recBySpan(r)}
                           <button className="yl-health-del" onClick={()=>askDelete(t("health.recordOf",{date:fmtDate(r.date)}),()=>removeHealth(r.id))} aria-label={t("a11y.delete")}>×</button>
                         </li>
@@ -9754,7 +9760,7 @@ function App(){
                     </div>
                   </div>
                   <p className="yl-wx-advice">{advShort||t("wx.feelsHumid",{f:weather.apparent!=null?Math.round(weather.apparent):Math.round(weather.temp),h:Math.round(weather.humidity)})}</p>
-                  {(()=>{const tw=items.filter(x=>x.type==="walk"&&x.date===todayIso);if(tw.length>0){const dist=tw.reduce((a,x)=>a+(x.distanceM||0),0);return(<p className="yl-wx-walked">🚶 {t("walk.todayLine",{n:tw.length,dist:dist>0?" ・ "+fmtDist(dist):""})}</p>);}return(<button className="yl-wx-gowalk" onClick={openWalkPick}>🚶 {t("walk.goBtn")}</button>);})()}
+                  {(()=>{const tw=items.filter(x=>x.type==="walk"&&x.date===todayIso);if(tw.length>0){const dist=tw.reduce((a,x)=>a+(x.distanceM||0),0);return(<p className="yl-wx-walked">{t("walk.todayLine",{n:tw.length,dist:dist>0?" ・ "+fmtDist(dist):""})}</p>);}return(<button className="yl-wx-gowalk" onClick={openWalkPick}>{t("walk.goBtn")}</button>);})()}
                   <button className="yl-wx-more" onClick={()=>setWxDetail(o=>!o)}>{wxDetail?t("wx.less"):t("wx.more")} <Icon name="chevron" size={13} className={wxDetail?"yl-rot90":""}/></button>
                   {wxDetail&&(<div className="yl-wx-detail">
                     <div className="yl-weather-vals">
@@ -10017,7 +10023,7 @@ function App(){
                       ):(
                         <button className="yl-album-selbtn" onClick={()=>setAlbumSel([])}>{t("album.select")}</button>
                       ))}
-                      {!albumSel&&memories.some(m=>photoIdsOf(m).length>0)&&<button className="yl-album-video" onClick={openSlideMaker}>🎬 {t("album.makeVideo")}</button>}
+                      {!albumSel&&memories.some(m=>photoIdsOf(m).length>0)&&<button className="yl-album-video" onClick={openSlideMaker}>{t("album.makeVideo")}</button>}
                       {!albumSel&&<button className="yl-album-add" onClick={()=>openLifeNew(todayIso,tab)}>{t("common.plusAdd")}</button>}
                     </div>
                   </div>
@@ -10142,7 +10148,7 @@ function App(){
                       {cards.map(c=>(
                         <button key={c.id} className="yl-infocard" onClick={()=>openCardEdit(c)}>
                           <span className="yl-infocard-emoji"><Icon name={cardIcon(c.kind)} size={20}/></span>
-                          <span className="yl-infocard-body"><span className="yl-infocard-title">{c.title}{c.night?<span className="yl-emg-tag">{t("card.nightTag")}</span>:null}</span>{c.body&&<span className="yl-infocard-text">{c.body}</span>}{(c.hours||c.addr)&&<span className="yl-infocard-meta">{[c.hours&&`🕐 ${c.hours}`,c.addr&&`📍 ${c.addr}`].filter(Boolean).join("　")}</span>}</span>
+                          <span className="yl-infocard-body"><span className="yl-infocard-title">{c.title}{c.night?<span className="yl-emg-tag">{t("card.nightTag")}</span>:null}</span>{c.body&&<span className="yl-infocard-text">{c.body}</span>}{(c.hours||c.addr)&&<span className="yl-infocard-meta">{[c.hours&&`${c.hours}`,c.addr&&`${c.addr}`].filter(Boolean).join("　")}</span>}</span>
                           {firstPhotoId(c)&&photos[firstPhotoId(c)]&&<img className="yl-infocard-thumb" src={photos[firstPhotoId(c)]} alt=""/>}
                         </button>
                       ))}
@@ -10155,7 +10161,7 @@ function App(){
             })()}
           </>
         )}
-        <p className="yl-foot">🐾 LOALIFE</p>
+        <p className="yl-foot">LOALIFE</p>
       </div>
 
 
@@ -10347,13 +10353,13 @@ function App(){
               <div className="yl-emg-redtags">{(lang==="ja"?EMERGENCY_REDFLAGS:EMERGENCY_REDFLAGS_EN).map((tg,i)=><span key={i} className="yl-emg-redtag">{tg}</span>)}</div>
             </div>
 
-            <button className="yl-emg-dont" onClick={()=>setEmgDontOpen(o=>!o)}><span>⚠️ {t("emg.dontHead")}</span><Icon name="chevron" size={16} className={emgDontOpen?"yl-rot90":"yl-rot0"}/></button>
+            <button className="yl-emg-dont" onClick={()=>setEmgDontOpen(o=>!o)}><span><Icon name="alert" size={14}/> {t("emg.dontHead")}</span><Icon name="chevron" size={16} className={emgDontOpen?"yl-rot90":"yl-rot0"}/></button>
             {emgDontOpen&&<ul className="yl-emg-dontlist"><li>{t("emg.dont1")}</li><li>{t("emg.dont2")}</li></ul>}
 
             <div className="yl-emg-step">
               <div className="yl-emg-stephd"><span className="yl-emg-stepnum">2</span>{t("emg.step2")}</div>
               {emgCards.map(({m,meds,allergy,meta})=>(
-                <div key={m.id} className="yl-emg-dogcard"><span className="yl-emg-dogname">{memberEmojiOf(m)||(m.kind==="pet"?(petEmojisFor(m.species)[0]):"👤")} {m.name}</span><span className="yl-emg-dogmeta">{meta||t("emg.profNone")}</span>{m.kind==="person"&&m.blood&&<span className="yl-emg-dogmeta">{t("ecard.blood")}：{m.blood}{t("blood.suffix")}</span>}{(meds.length>0||allergy.length>0)&&<span className="yl-emg-dogmeds">{meds.length>0&&<p><b>{t("ecard.meds")}：</b>{meds.join("、")}</p>}{allergy.length>0&&<p><b>{t("ecard.allergy")}：</b>{allergy.map(c=>[c.title,c.body].filter(Boolean).join("：")).join("、")}</p>}</span>}</div>
+                <div key={m.id} className="yl-emg-dogcard"><span className="yl-emg-dogname">{avatarNode(m,"xs")} {m.name}</span><span className="yl-emg-dogmeta">{meta||t("emg.profNone")}</span>{m.kind==="person"&&m.blood&&<span className="yl-emg-dogmeta">{t("ecard.blood")}：{m.blood}{t("blood.suffix")}</span>}{(meds.length>0||allergy.length>0)&&<span className="yl-emg-dogmeds">{meds.length>0&&<p><b>{t("ecard.meds")}：</b>{meds.join("、")}</p>}{allergy.length>0&&<p><b>{t("ecard.allergy")}：</b>{allergy.map(c=>[c.title,c.body].filter(Boolean).join("：")).join("、")}</p>}</span>}</div>
               ))}
               {ti&&<div className="yl-emg-tox"><div className="yl-emg-toxhd"><Icon name="alert" size={13}/> {t("emg.toxHead")}</div><ul className="yl-emg-toxlist">{ti.what&&<li><span>{t("emg.toxWhat")}</span>{ti.what}</li>}{ti.amount&&<li><span>{t("emg.toxAmount")}</span>{ti.amount}</li>}{ti.when&&<li><span>{t("emg.toxWhen")}</span>{ti.when}</li>}{ti.weight&&<li><span>{t("emg.toxWeight")}</span>{ti.weight}</li>}{ti.symptom&&<li><span>{t("emg.toxSymptom")}</span>{ti.symptom}</li>}</ul></div>}
               <ul className="yl-emg-say"><li>{t("emg.say1")}</li><li>{t("emg.say2")}</li><li>{t("emg.say3")}</li></ul>
@@ -10432,7 +10438,7 @@ function App(){
               return(<div key={m.id} className="yl-emg-sec">
               <div className="yl-emg-sectitle"><span><Icon name="shield" size={15}/> {t("disaster.cardTitle",{name:m.name})}</span></div>
               <div className="yl-disaster-card">
-                {m.avatar&&photos[m.avatar]?<img className="yl-disaster-ava" src={photos[m.avatar]} alt=""/>:<span className="yl-disaster-emoji">{m.emoji||(m.kind==="pet"?(petEmojisFor(m.species)[0]):"👤")}</span>}
+                {m.avatar&&photos[m.avatar]?<img className="yl-disaster-ava" src={photos[m.avatar]} alt=""/>:<span className="yl-disaster-emoji">{initialOf(m.name)}</span>}
                 <div className="yl-disaster-info">
                   <span className="yl-disaster-name">{m.name}</span>
                   {m.kind==="pet"&&m.microchip&&<span className="yl-disaster-chip">{t("prof.microchip")}：{m.microchip}</span>}
@@ -10536,7 +10542,7 @@ function App(){
               <div className="yl-tox-tabs">{[{k:"all",lk:"tox.tabAll"},{k:"dog",lk:"tox.dog"},{k:"cat",lk:"tox.cat"}].map(o=><button key={o.k} className={"yl-tox-tab"+(toxicSp===o.k?" on":"")} onClick={()=>setToxicSp(o.k)}>{t(o.lk)}</button>)}</div>
             </div>
             {safeCard&&<div className="yl-tox-safe">
-              <p className="yl-tox-safe-head">🟢 {safeCard.verdict==="safe"?t("tox.safeHeadSafe",{name:safeCard.name}):t("tox.safeHeadCond",{name:safeCard.name})}</p>
+              <p className="yl-tox-safe-head">{safeCard.verdict==="safe"?t("tox.safeHeadSafe",{name:safeCard.name}):t("tox.safeHeadCond",{name:safeCard.name})}</p>
               <p className="yl-tox-safe-cond">{safeCard.conditions}</p>
               {safeCard.note&&<p className="yl-tox-safe-note">{safeCard.note}</p>}
               <p className="yl-tox-safe-foot">{t("tox.safeFoot")}</p>
@@ -10554,7 +10560,7 @@ function App(){
               {toxicCat!=="safe"&&list.map(tx=>{const R=TOX_RISK[tx.risk];const open=toxicExpanded===tx.id;const donts=[...(tx.dont||[]),...TOX_DONT_CORE];const vets=[...(tx.vet||[]),...TOX_VET_CORE];return(
                 <li key={tx.id} className={"yl-tox-item r-"+tx.risk}>
                   <button className="yl-tox-row" onClick={()=>setToxicExpanded(open?null:tx.id)} aria-expanded={open}>
-                    <span className={"yl-tox-badge r-"+tx.risk}>{R.emoji} {t("tox.risk."+tx.risk)}</span>
+                    <span className={"yl-tox-badge r-"+tx.risk}><EmojiIcon emoji={R.emoji} size={15}/> {t("tox.risk."+tx.risk)}</span>
                     <span className="yl-tox-name">{tx.name}{tx.species!=="both"&&<span className="yl-tox-sp">{tx.species==="dog"?t("tox.dog"):t("tox.cat")}</span>}</span>
                     <Icon name="chevron" size={16} className={open?"yl-rot90":""}/>
                   </button>
@@ -10663,7 +10669,7 @@ function App(){
                       {g.rows.map(row=>{const sp=spaces.find(x=>x.id===row.space);const latest=row.entries[0];return(
                         <li key={row.space}>
                           <button className="yl-famfeed-row" onClick={()=>{setNoticesOpen(false);setTab(row.space);setPersonSeg(latest.seg);}}>
-                            {sp?avatarNode(sp,"xs"):<span className="yl-famfeed-emoji">👤</span>}
+                            {sp?avatarNode(sp,"xs"):<span className="yl-famfeed-emoji"><Icon name="users" size={26}/></span>}
                             <span className="yl-famfeed-main">
                               <span className="yl-famfeed-act">{sp?sp.name:""} ・ {famActLabel(latest)}{row.entries.length>1?" ・ "+t("home.feedCount",{n:row.entries.length}):""}</span>
                               {inHousehold&&<span className="yl-famfeed-by">{t("fam.by",{name:recorderNameOf(latest)})}{latest.hasTime?` ・ ${fmtClock(latest.ts)}`:""}</span>}
@@ -10679,7 +10685,7 @@ function App(){
             {/* 年間ふりかえり（LOALIFE Wrapped）への誘導：十分に記録がたまったら、そっと。 */}
             {members.length>0&&wrappedThisYear.records>=8&&(
               <button className="yl-wrapcta" onClick={()=>{setNoticesOpen(false);openWrapped();}}>
-                <span className="yl-wrapcta-ico">✨</span>
+                <span className="yl-wrapcta-ico"><Icon name="sparkles" size={26}/></span>
                 <span className="yl-wrapcta-body">
                   <span className="yl-wrapcta-title">{t("wrap.ctaTitle",{y:new Date().getFullYear()})}</span>
                   <span className="yl-wrapcta-sub">{t("wrap.ctaSub",{records:wrappedThisYear.records,photos:wrappedThisYear.photos})}</span>
@@ -10690,7 +10696,7 @@ function App(){
 
             {members.length>0&&wrappedThisMonth.records>=5&&(
               <button className="yl-wrapcta monthly" onClick={()=>{setNoticesOpen(false);setWrappedStory(false);setWrappedYear(null);setWrappedMonth({y:new Date().getFullYear(),m:new Date().getMonth()+1});}}>
-                <span className="yl-wrapcta-ico">🗓</span>
+                <span className="yl-wrapcta-ico"><Icon name="calendar" size={26}/></span>
                 <span className="yl-wrapcta-body">
                   <span className="yl-wrapcta-title">{t("wrapm.ctaTitle",{month:(()=>{try{return new Intl.DateTimeFormat(LOCALES[lang]||"ja-JP",{month:"long"}).format(new Date(2001,new Date().getMonth(),1));}catch(e){return String(new Date().getMonth()+1);}})()})}</span>
                   <span className="yl-wrapcta-sub">{t("wrapm.ctaSub",{records:wrappedThisMonth.records,photos:wrappedThisMonth.photos})}</span>
@@ -10793,7 +10799,7 @@ function App(){
                   ["📸","「1年前の今日」の思い出","過去の同じ日をホームでふりかえり"],
                   ["🌦","お散歩判定に気象庁の警報を反映","警報中は「お散歩は控えて」を表示"],
                   ].map((r,i)=>(
-                  <li key={i} className="yl-whatsnew-item"><span className="yl-whatsnew-emoji">{r[0]}</span><span className="yl-whatsnew-body"><span className="yl-whatsnew-title">{r[1]}</span><span className="yl-whatsnew-desc">{r[2]}</span></span></li>
+                  <li key={i} className="yl-whatsnew-item"><span className="yl-whatsnew-emoji"><EmojiIcon emoji={r[0]} size={17}/></span><span className="yl-whatsnew-body"><span className="yl-whatsnew-title">{r[1]}</span><span className="yl-whatsnew-desc">{r[2]}</span></span></li>
                 ))}
               </ul>
             </div>
@@ -10890,7 +10896,7 @@ function App(){
                 <h3 className="yl-help-grouptitle">{g.group}</h3>
                 {g.items.map((f,i)=>(
                   <div key={i} className="yl-help-item">
-                    <span className="yl-help-emoji">{f.emoji}</span>
+                    <span className="yl-help-emoji"><EmojiIcon emoji={f.emoji} size={18}/></span>
                     <div className="yl-help-body"><span className="yl-help-itemtitle">{f.title}</span><span className="yl-help-desc">{f.desc}</span></div>
                   </div>
                 ))}
@@ -10900,7 +10906,7 @@ function App(){
           </div>
         </div>
       )}
-      {editItemId&&<div className="yl-overlay" onClick={()=>setEditItemId(null)}><div className="yl-modal edit" onClick={e=>e.stopPropagation()}><h3 className="yl-modal-title">{t("common.edit")}</h3><input className="yl-input" value={eTitle} onChange={e=>setETitle(e.target.value)} placeholder={t("ph.title")}/><div className="yl-optrow"><label className="yl-opt">{t("edit.due")}<input type="date" className="yl-date" value={eDate} onChange={e=>setEDate(e.target.value)}/></label><label className="yl-opt">{t("life.endDate")}<input type="date" className="yl-date" value={eEndDate} onChange={e=>setEEndDate(e.target.value)}/></label><label className="yl-opt">{t("life.time")}<TimeInput value={eTime} onChange={setETime}/></label><label className="yl-opt">{t("edit.endTime")}<TimeInput value={eEndTime} onChange={setEEndTime}/></label><label className="yl-opt">{t("life.repeat")}<select className="yl-select" value={eRepeat} onChange={e=>{const v=e.target.value;setERepeat(v);if(v==="weekly"&&(!eRepeatDays||!eRepeatDays.length))setERepeatDays([dowOf(eDate||todayIso)]);}}>{REPEATS.map(r=><option key={r.key} value={r.key}>{t("repeat."+r.key)}</option>)}</select></label>{renderRepeatDays(eRepeat,eRepeatDays,setERepeatDays,eDate)}</div>{(()=>{const cur=items.find(x=>x.id===editItemId);if(!cur||(cur.type!=="event"&&cur.type!=="care"))return null;return(<div className="yl-evcatrow"><span className="yl-notify-label"><Icon name="tag" size={14}/> {t("calcat.title")}</span><div className="yl-typerow" style={{flexWrap:"wrap",gap:6,marginTop:6}}>{allEvCats.map(c=><button key={c.key} type="button" className={"yl-chip"+(eEvCat===c.key?" on":"")} style={eEvCat===c.key?{background:c.color,color:"#fff",borderColor:"transparent"}:undefined} onClick={()=>setEEvCat(c.key)}>{c.emoji} {c.name}</button>)}</div></div>);})()}<div className="yl-notify"><span className="yl-notify-label"><Icon name="bell" size={14}/> {t("set.notifications")}</span><div className="yl-notify-chips">{REMINDER_OPTS.map(o=><button key={o.key} className={"yl-nchip"+(eReminders.includes(o.key)?" on":"")} onClick={()=>toggleEReminder(o.key)}>{t("remind."+o.key)}</button>)}</div>{eReminders.length>=4&&<p className="yl-notify-hint">{t("life.notifyHint")}</p>}</div><button type="button" className="yl-detail-toggle" onClick={()=>setEDetailOpen(o=>!o)} aria-expanded={eDetailOpen}><Icon name="plus" size={13}/> {t("edit.details")}<span className="yl-colorpick-caret">{eDetailOpen?"▲":"▼"}</span></button><div className="yl-detailfields" style={eDetailOpen?undefined:{display:"none"}}><label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="pin" size={13}/> {t("edit.place")}</span><input className="yl-input sm" value={ePlace} onChange={e=>setEPlace(e.target.value)} placeholder={t("edit.placePh")}/></label><label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="link" size={13}/> URL</span><input className="yl-input sm" type="url" inputMode="url" value={eUrl} onChange={e=>setEUrl(e.target.value)} placeholder={t("edit.urlPh")}/></label><label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="note" size={13}/> {t("edit.memo")}</span><textarea className="yl-input sm yl-detail-memo" value={eMemo} onChange={e=>setEMemo(e.target.value)} placeholder={t("edit.memoPh")} rows={3}/></label>{(items.find(x=>x.id===editItemId)||{}).type==="care"&&<label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="pill" size={13}/> {t("edit.stock")}</span><input className="yl-input sm" type="number" inputMode="numeric" min="0" value={eStock} onChange={e=>setEStock(e.target.value)} placeholder={((items.find(x=>x.id===editItemId)||{}).space==="me"||(members.find(m=>m.id===(items.find(x=>x.id===editItemId)||{}).space)||{}).kind==="person")?t("edit.stockPhPerson"):t("edit.stockPh")}/></label>}<div className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="check" size={13}/> {t("edit.checklist")}</span>{eChecklist.length>0&&<ul className="yl-clist">{eChecklist.map(c=>(<li key={c.id} className="yl-clist-item"><button type="button" className={"yl-clist-box"+(c.done?" on":"")} onClick={()=>toggleECheck(c.id)} aria-label={t("a11y.check")}><svg viewBox="0 0 24 24" width="12" height="12"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></button><span className={"yl-clist-text"+(c.done?" done":"")}>{c.text}</span><button type="button" className="yl-clist-del" onClick={()=>removeECheck(c.id)} aria-label={t("a11y.delete")}>×</button></li>))}</ul>}<div className="yl-clist-add"><input className="yl-input sm" value={eCheckDraft} onChange={e=>setECheckDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addECheck();}}} placeholder={t("edit.checkAddPh")}/><button type="button" className="yl-addbtn sm" onClick={addECheck}>＋</button></div></div></div><div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setEditItemId(null)}>{t("common.close")}</button><button className="yl-addbtn modal" onClick={saveEdit}>{t("common.save")}</button></div></div></div>}
+      {editItemId&&<div className="yl-overlay" onClick={()=>setEditItemId(null)}><div className="yl-modal edit" onClick={e=>e.stopPropagation()}><h3 className="yl-modal-title">{t("common.edit")}</h3><input className="yl-input" value={eTitle} onChange={e=>setETitle(e.target.value)} placeholder={t("ph.title")}/><div className="yl-optrow"><label className="yl-opt">{t("edit.due")}<input type="date" className="yl-date" value={eDate} onChange={e=>setEDate(e.target.value)}/></label><label className="yl-opt">{t("life.endDate")}<input type="date" className="yl-date" value={eEndDate} onChange={e=>setEEndDate(e.target.value)}/></label><label className="yl-opt">{t("life.time")}<TimeInput value={eTime} onChange={setETime}/></label><label className="yl-opt">{t("edit.endTime")}<TimeInput value={eEndTime} onChange={setEEndTime}/></label><label className="yl-opt">{t("life.repeat")}<select className="yl-select" value={eRepeat} onChange={e=>{const v=e.target.value;setERepeat(v);if(v==="weekly"&&(!eRepeatDays||!eRepeatDays.length))setERepeatDays([dowOf(eDate||todayIso)]);}}>{REPEATS.map(r=><option key={r.key} value={r.key}>{t("repeat."+r.key)}</option>)}</select></label>{renderRepeatDays(eRepeat,eRepeatDays,setERepeatDays,eDate)}</div>{(()=>{const cur=items.find(x=>x.id===editItemId);if(!cur||(cur.type!=="event"&&cur.type!=="care"))return null;return(<div className="yl-evcatrow"><span className="yl-notify-label"><Icon name="tag" size={14}/> {t("calcat.title")}</span><div className="yl-typerow" style={{flexWrap:"wrap",gap:6,marginTop:6}}>{allEvCats.map(c=><button key={c.key} type="button" className={"yl-chip"+(eEvCat===c.key?" on":"")} style={eEvCat===c.key?{background:c.color,color:"#fff",borderColor:"transparent"}:undefined} onClick={()=>setEEvCat(c.key)}><EmojiIcon emoji={c.emoji} size={15}/> {c.name}</button>)}</div></div>);})()}<div className="yl-notify"><span className="yl-notify-label"><Icon name="bell" size={14}/> {t("set.notifications")}</span><div className="yl-notify-chips">{REMINDER_OPTS.map(o=><button key={o.key} className={"yl-nchip"+(eReminders.includes(o.key)?" on":"")} onClick={()=>toggleEReminder(o.key)}>{t("remind."+o.key)}</button>)}</div>{eReminders.length>=4&&<p className="yl-notify-hint">{t("life.notifyHint")}</p>}</div><button type="button" className="yl-detail-toggle" onClick={()=>setEDetailOpen(o=>!o)} aria-expanded={eDetailOpen}><Icon name="plus" size={13}/> {t("edit.details")}<span className="yl-colorpick-caret">{eDetailOpen?"▲":"▼"}</span></button><div className="yl-detailfields" style={eDetailOpen?undefined:{display:"none"}}><label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="pin" size={13}/> {t("edit.place")}</span><input className="yl-input sm" value={ePlace} onChange={e=>setEPlace(e.target.value)} placeholder={t("edit.placePh")}/></label><label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="link" size={13}/> URL</span><input className="yl-input sm" type="url" inputMode="url" value={eUrl} onChange={e=>setEUrl(e.target.value)} placeholder={t("edit.urlPh")}/></label><label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="note" size={13}/> {t("edit.memo")}</span><textarea className="yl-input sm yl-detail-memo" value={eMemo} onChange={e=>setEMemo(e.target.value)} placeholder={t("edit.memoPh")} rows={3}/></label>{(items.find(x=>x.id===editItemId)||{}).type==="care"&&<label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="pill" size={13}/> {t("edit.stock")}</span><input className="yl-input sm" type="number" inputMode="numeric" min="0" value={eStock} onChange={e=>setEStock(e.target.value)} placeholder={((items.find(x=>x.id===editItemId)||{}).space==="me"||(members.find(m=>m.id===(items.find(x=>x.id===editItemId)||{}).space)||{}).kind==="person")?t("edit.stockPhPerson"):t("edit.stockPh")}/></label>}<div className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="check" size={13}/> {t("edit.checklist")}</span>{eChecklist.length>0&&<ul className="yl-clist">{eChecklist.map(c=>(<li key={c.id} className="yl-clist-item"><button type="button" className={"yl-clist-box"+(c.done?" on":"")} onClick={()=>toggleECheck(c.id)} aria-label={t("a11y.check")}><svg viewBox="0 0 24 24" width="12" height="12"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></button><span className={"yl-clist-text"+(c.done?" done":"")}>{c.text}</span><button type="button" className="yl-clist-del" onClick={()=>removeECheck(c.id)} aria-label={t("a11y.delete")}>×</button></li>))}</ul>}<div className="yl-clist-add"><input className="yl-input sm" value={eCheckDraft} onChange={e=>setECheckDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addECheck();}}} placeholder={t("edit.checkAddPh")}/><button type="button" className="yl-addbtn sm" onClick={addECheck}>＋</button></div></div></div><div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setEditItemId(null)}>{t("common.close")}</button><button className="yl-addbtn modal" onClick={saveEdit}>{t("common.save")}</button></div></div></div>}
       {viewer&&<div className="yl-pv" role="dialog" aria-label={viewerTitle(viewer)}><div className="yl-pv-head"><span className="yl-pv-title">{viewerTitle(viewer)}</span><button className="yl-pv-close" onClick={()=>setViewer(null)} aria-label={t("viewer.close")}>×</button></div>{viewer.loading?<p className="yl-loading" style={{color:"#FFF7E8"}}>{t("viewer.loading")}</p>:viewer.src?<div className={"yl-pv-scroll"+(pvZoom>1?" zoomed":"")} onDoubleClick={()=>setPvZoom(z=>z>1?1:2.5)}><img className="yl-pv-img" src={viewer.src} alt={viewerTitle(viewer)} style={pvZoom>1?{width:(pvZoom*100)+"%"}:undefined} onWheel={e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setPvZoom(z=>Math.min(4,Math.max(1,z*(e.deltaY<0?1.15:0.87))));}}} onTouchStart={e=>{if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;pvPinchRef.current={d:Math.hypot(dx,dy),z:pvZoom};}}} onTouchMove={e=>{if(e.touches.length===2&&pvPinchRef.current){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;const d=Math.hypot(dx,dy);if(pvPinchRef.current.d>0)setPvZoom(Math.min(4,Math.max(1,pvPinchRef.current.z*d/pvPinchRef.current.d)));}}} onTouchEnd={()=>{pvPinchRef.current=null;}}/></div>:<p className="yl-empty" style={{color:"#FFF7E8"}}>{t("viewer.notFound")}</p>}{viewer.src&&<p className="yl-pv-hint">{t("viewer.zoomHint")}</p>}{viewer.confirming?<><p className="yl-pv-confirm">{t("viewer.delConfirm")}</p><div className="yl-pv-btns"><button className="yl-modal-cancel" onClick={()=>setViewer(v=>({...v,confirming:false}))}>{t("viewer.delCancel")}</button><button className="yl-modal-del" onClick={()=>viewer.isMemory?removeMemory(viewer.id):removePhoto(viewer.id)}>{t("viewer.delOk")}</button></div></>:<div className="yl-pv-btns">{viewer.src&&<button className="yl-modal-cancel" onClick={()=>setViewer(v=>({...v,confirming:true}))}>{t("viewer.del")}</button>}{viewer.isMemory&&viewer.src&&<button className="yl-modal-cancel" onClick={openMemoryShare}><Icon name="link" size={14}/> {t("share.memBtn")}</button>}<button className="yl-addbtn modal" onClick={()=>setViewer(null)}>{t("viewer.close")}</button></div>}</div>}
       {shareMemory&&(()=>{const it=shareMemory.item;const sp=it?spaces.find(s=>s.id===it.space):null;const dateStr=it&&it.date?fmtFullDateLoc(it.date,lang):"";const cap=it?(it.note||(it.title&&it.title!=="思い出"?it.title:"")):"";const who=it?(it.space==="me"?(meName||t("otd.me")):(nameOf(it.space)||t("otd.me"))):"";return(
         <div className="yl-overlay" onClick={()=>setShareMemory(null)}><div className="yl-modal" onClick={e=>e.stopPropagation()}>
@@ -10911,8 +10917,8 @@ function App(){
               {dateStr&&<span className="yl-memcard-date">{dateStr}</span>}
               {cap&&<p className="yl-memcard-cap">{cap}</p>}
               <div className="yl-memcard-foot">
-                <span className="yl-memcard-who">{sp?avatarNode(sp,"xs"):<span className="yl-memcard-emoji">📸</span>}{who&&<span className="yl-memcard-whoname">{who}</span>}</span>
-                <span className="yl-memcard-brand">🐾 {t("brand.footer")} · {BRAND_HOST}</span>
+                <span className="yl-memcard-who">{sp?avatarNode(sp,"xs"):<span className="yl-memcard-emoji"><Icon name="camera" size={26}/></span>}{who&&<span className="yl-memcard-whoname">{who}</span>}</span>
+                <span className="yl-memcard-brand">{t("brand.footer")} · {BRAND_HOST}</span>
               </div>
             </div>
           </div>
@@ -10931,9 +10937,9 @@ function App(){
           {dfView==="list"&&(<>
             <div className="yl-df-actions yl-noprint"><button className="yl-addbtn modal" onClick={()=>openDogFriends("new")}><Icon name="plus" size={15}/> {t("df.add")}</button></div>
             {dogFriends.length===0?(<><p className="yl-empty" style={{margin:"14px 0"}}>{t("df.empty")}</p><p className="yl-df-dim" style={{margin:"0 0 14px"}}>{t("df.emptyAuto")}</p></>):(
-              <ul className="yl-df-list">{dogFriends.map(f=>{const src=f.photo||dfImgCache[f.id];const isPub=f.source==="publicCard"&&!!f.cardId;const nm=f.dog.name||f.owner.displayName||t("df.noName");const lastMet=(f.encounters||[]).map(e=>e.date).filter(Boolean).sort().pop()||"";const subBase=isPub?[f.dog.breed,t("df.fromCard")].filter(Boolean).join(" ・ "):([f.dog.breed,(f.owner.displayName&&f.dog.name)?("🧑 "+f.owner.displayName):""].filter(Boolean).join(" ・ ")||(f.encounters&&f.encounters.length?t("df.encN",{n:f.encounters.length}):""));const sub=[subBase,lastMet?(t("df.lastMet")+": "+fmtDate(lastMet)):""].filter(Boolean).join(" ・ ");return(
+              <ul className="yl-df-list">{dogFriends.map(f=>{const src=f.photo||dfImgCache[f.id];const isPub=f.source==="publicCard"&&!!f.cardId;const nm=f.dog.name||f.owner.displayName||t("df.noName");const lastMet=(f.encounters||[]).map(e=>e.date).filter(Boolean).sort().pop()||"";const subBase=isPub?[f.dog.breed,t("df.fromCard")].filter(Boolean).join(" ・ "):([f.dog.breed,(f.owner.displayName&&f.dog.name)?(""+f.owner.displayName):""].filter(Boolean).join(" ・ ")||(f.encounters&&f.encounters.length?t("df.encN",{n:f.encounters.length}):""));const sub=[subBase,lastMet?(t("df.lastMet")+": "+fmtDate(lastMet)):""].filter(Boolean).join(" ・ ");return(
                 <li key={f.id} className="yl-df-row" onClick={()=>{setDfSelId(f.id);setDfView("detail");}}>
-                  {src?<img className="yl-df-thumb" src={src} alt=""/>:<span className="yl-df-thumb noimg">{f.emoji||<Icon name="paw" size={18}/>}</span>}
+                  {src?<img className="yl-df-thumb" src={src} alt=""/>:<span className="yl-df-thumb noimg">{initialOf(nm)}</span>}
                   <span className="yl-df-rowbody"><span className="yl-df-rowname">{nm}</span><span className="yl-df-rowsub">{sub}</span></span>
                   <button className="yl-df-met" onClick={e=>{e.stopPropagation();dfStampMet(f.id);}}>{t("df.metBtn")}</button>
                   {isPub&&<button className="yl-df-del" onClick={e=>{e.stopPropagation();setDfDelConfirm(f.id);}} aria-label={t("df.delete")}>×</button>}
@@ -10990,11 +10996,11 @@ function App(){
               </div>}
               {dfOcr&&(dfOcr.emails.length>0||dfOcr.phones.length>0)&&<div className="yl-df-qr">
                 <p className="yl-df-sublabel">{t("df.ocrContacts")}</p>
-                {dfOcr.emails.map((em,i)=>(<div key={"e"+i} className="yl-df-qrrow"><span className="yl-df-qrinfo">✉️ <span className="yl-df-host">{em}</span></span><button className="yl-addbtn sm" onClick={()=>dfAddContact("email",em)}>{t("df.qrAdd")}</button></div>))}
-                {dfOcr.phones.map((ph,i)=>(<div key={"p"+i} className="yl-df-qrrow"><span className="yl-df-qrinfo">📞 <span className="yl-df-host">{ph}</span></span><button className="yl-addbtn sm" onClick={()=>dfAddContact("phone",ph)}>{t("df.qrAdd")}</button></div>))}
+                {dfOcr.emails.map((em,i)=>(<div key={"e"+i} className="yl-df-qrrow"><span className="yl-df-qrinfo"><span className="yl-df-host">{em}</span></span><button className="yl-addbtn sm" onClick={()=>dfAddContact("email",em)}>{t("df.qrAdd")}</button></div>))}
+                {dfOcr.phones.map((ph,i)=>(<div key={"p"+i} className="yl-df-qrrow"><span className="yl-df-qrinfo"><span className="yl-df-host">{ph}</span></span><button className="yl-addbtn sm" onClick={()=>dfAddContact("phone",ph)}>{t("df.qrAdd")}</button></div>))}
               </div>}
               {dfOcr&&dfOcr.text&&<details className="yl-df-ocrbox"><summary className="yl-df-sublabel">{t("df.ocrResult")}</summary><p className="yl-df-ocrtext">{dfOcr.text}</p></details>}
-              {dfDraft.contacts&&dfDraft.contacts.length>0&&<div className="yl-df-field"><span>{t("df.contacts")}</span>{dfDraft.contacts.map((c,i)=>(<div key={i} className="yl-df-sociedit"><span className="yl-df-social">{c.kind==="email"?"✉️":"📞"} <span className="yl-df-host">{c.value}</span></span><button className="yl-df-del" onClick={()=>dfRemoveContact(i)} aria-label={t("df.delete")}>×</button></div>))}</div>}
+              {dfDraft.contacts&&dfDraft.contacts.length>0&&<div className="yl-df-field"><span>{t("df.contacts")}</span>{dfDraft.contacts.map((c,i)=>(<div key={i} className="yl-df-sociedit"><span className="yl-df-social"><Icon name={c.kind==="email"?"note":"phone"} size={13}/> <span className="yl-df-host">{c.value}</span></span><button className="yl-df-del" onClick={()=>dfRemoveContact(i)} aria-label={t("df.delete")}>×</button></div>))}</div>}
               <label className="yl-df-field">{t("df.breed")}<input className="yl-input sm" value={dfDraft.dog.breed} maxLength={80} onChange={e=>setDfDraft(d=>({...d,dog:{...d.dog,breed:e.target.value}}))}/></label>
               <div className="yl-df-2col">
                 <label className="yl-df-field">{t("df.birthday")}<input className="yl-input sm" type="date" value={dfDraft.dog.birthday} onChange={e=>{const v=e.target.value;setDfDraft(d=>({...d,dog:{...d.dog,birthday:v,ageText:v?ageLabel(v):d.dog.ageText}}));}}/></label>
@@ -11050,7 +11056,7 @@ function App(){
               {emoji:"🐾",head:t(wrappedMonth?"storym.thanks":"story.thanks"),lines:[t("brand.footer")+" · "+BRAND_HOST]},
             ]}/>
           ):(<div className="yl-wrapped">
-            <div className="yl-wrapped-head"><span className="yl-wrapped-badge">✨ LOALIFE</span><h3 className="yl-wrapped-title">{wrapTitle}</h3></div>
+            <div className="yl-wrapped-head"><span className="yl-wrapped-badge">LOALIFE</span><h3 className="yl-wrapped-title">{wrapTitle}</h3></div>
             <div className="yl-wrapped-grid">
               <div className="yl-wrapped-tile"><span className="yl-wrapped-num"><CountUp value={w.records}/></span><span className="yl-wrapped-lbl">{t("wrap.records")}</span></div>
               <div className="yl-wrapped-tile"><span className="yl-wrapped-num"><CountUp value={w.days}/></span><span className="yl-wrapped-lbl">{t("wrap.days")}</span></div>
@@ -11059,11 +11065,11 @@ function App(){
             </div>
             {wrappedPhotos.length>0&&<div className="yl-wrapped-photos">{wrappedPhotos.map((s2,i2)=><img key={i2} src={s2} alt="" className="yl-wrapped-photo"/>)}</div>}
             {(w.topMonth||w.walkCount>0)&&<div className="yl-wrapped-lines">
-              {w.topMonth&&<p className="yl-wrapped-line">🗓 {t("wrap.topMonth",{month:monthName,n:w.topN})}</p>}
-              {w.walkCount>0&&<p className="yl-wrapped-line">🐾 {t("wrap.walkSum",{n:w.walkCount,h:w.walkHours})}</p>}
+              {w.topMonth&&<p className="yl-wrapped-line">{t("wrap.topMonth",{month:monthName,n:w.topN})}</p>}
+              {w.walkCount>0&&<p className="yl-wrapped-line">{t("wrap.walkSum",{n:w.walkCount,h:w.walkHours})}</p>}
             </div>}
             {w.perMember.length>0&&<div className="yl-wrapped-members">{w.perMember.map(m=>(<span key={m.sp} className="yl-wrapped-mem"><b>{m.name}</b> {t("wrap.memN",{n:m.n})}</span>))}</div>}
-            <p className="yl-wrapped-brand">🐾 {t("brand.footer")} · {BRAND_HOST}</p>
+            <p className="yl-wrapped-brand">{t("brand.footer")} · {BRAND_HOST}</p>
           </div>)}
           {!wrappedStory&&<div className="yl-typerow yl-noprint" style={{margin:"11px 0 0"}}><button className="yl-chip" onClick={()=>setWrappedStory(true)}>▶ {t("story.watch")}</button><button className={"yl-chip"+(wrappedFmt==="card"?" on":"")} onClick={()=>setWrappedFmt("card")}>{t("share.fmtCard")}</button><button className={"yl-chip"+(wrappedFmt==="story"?" on":"")} onClick={()=>setWrappedFmt("story")}>{t("share.fmtStory")}</button></div>}
           {!wrappedStory&&<div className="yl-modal-btns yl-noprint"><button className="yl-modal-cancel" onClick={()=>{setWrappedYear(null);setWrappedMonth(null);}}>{t("viewer.close")}</button><button className="yl-addbtn modal" disabled={imgSaving} onClick={saveWrappedCard}><Icon name="download" size={15}/> {t("share.saveBtn")}</button></div>}
@@ -11087,7 +11093,7 @@ function App(){
           <div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setAlbumMoveOpen(false)}>{t("common.abort")}</button></div>
         </div></div>
       );})()}
-      {pickerId&&<div className="yl-overlay" onClick={()=>setPickerId(null)}><div className="yl-modal" onClick={e=>e.stopPropagation()}><h3 className="yl-modal-title">{t("emoji.pickTitle")}</h3><div className="yl-emoji-grid">{PICKER_EMOJIS.map(e=><button key={e} className="yl-emoji-pick" onClick={()=>setEmoji(pickerId,e)}>{e}</button>)}</div><div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setEmoji(pickerId,"")}>{t("emoji.none")}</button><button className="yl-modal-cancel" onClick={()=>setPickerId(null)}>{t("common.close")}</button></div></div></div>}
+      {pickerId&&<div className="yl-overlay" onClick={()=>setPickerId(null)}><div className="yl-modal" onClick={e=>e.stopPropagation()}><h3 className="yl-modal-title">{t("emoji.pickTitle")}</h3><div className="yl-emoji-grid">{PICKER_EMOJIS.map(e=><button key={e} className="yl-emoji-pick" onClick={()=>setEmoji(pickerId,e)}><EmojiIcon emoji={e} size={19}/></button>)}</div><div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setEmoji(pickerId,"")}>{t("emoji.none")}</button><button className="yl-modal-cancel" onClick={()=>setPickerId(null)}>{t("common.close")}</button></div></div></div>}
       {cardScreenId&&(()=>{const cm=members.find(m=>m.id===cardScreenId);if(!cm)return null;
         const formM=cardMemberFromForm(cm);
         const regSns=[{kind:"instagram",ok:!!snsHandle(formM.instagram,"instagram")},{kind:"tiktok",ok:!!snsHandle(formM.tiktok,"tiktok")},{kind:"youtube",ok:!!youtubeUrl(formM.youtube)}].filter(x=>x.ok);
@@ -11105,7 +11111,7 @@ function App(){
         return(
         <div className="yl-help-ov" onClick={requestCloseCardScreen}>
           <div className="yl-help-page yl-cardscreen" onClick={e=>e.stopPropagation()}>
-            <div className="yl-help-head"><h3>💳 {t("card.section")}</h3><button className="yl-help-close" onClick={requestCloseCardScreen} aria-label={t("common.close")}>×</button></div>
+            <div className="yl-help-head"><h3>{t("card.section")}</h3><button className="yl-help-close" onClick={requestCloseCardScreen} aria-label={t("common.close")}>×</button></div>
             <p className="yl-help-sec">{t("card.desc")}</p>
             <p className="yl-cardsec-label">{t("card.previewLabel")}</p>
             <PetCardView preview state="ok" data={pvDoc} lang={lang} onStart={()=>{}} onLang={()=>{}}/>
@@ -11113,7 +11119,7 @@ function App(){
               <div className="yl-opt" style={{marginTop:14,width:"100%"}}>
                 {cm.cardId&&cm.cardPublic?(
                   <>
-                    <span className="yl-pill ok">✓ {t("card.published")}</span>
+                    <span className="yl-pill ok">{t("card.published")}</span>
                     <span style={{display:"inline-flex",gap:8,marginLeft:8,flexWrap:"wrap"}}>
                       <button type="button" className="yl-quickcond-btn" disabled={cardBusy} onClick={()=>{const url=petCardLink(cm.cardId);if(navigator.share){navigator.share({title:cm.name,url}).catch(()=>{});}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>showFlash(t("toast.copied"))).catch(()=>{});}}}>{t("card.share")}</button>
                       <button type="button" className="yl-quickcond-btn" disabled={cardBusy} onClick={async()=>{if(cardBusy)return;setCardBusy(true);try{await unpublishCard(cm);}catch(e){showFlash(t("card.publishFail"));}setCardBusy(false);}}>{t("card.unpublish")}</button>
@@ -11125,10 +11131,10 @@ function App(){
                 <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.publicNote")}</span>
               </div>
             ):!fireUser?(
-              <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>🌐 {t("petpage.btn")}</span><button type="button" className="yl-quickcond-btn" style={{marginLeft:8}} onClick={()=>{const url=petPageLink(cm);if(navigator.share){navigator.share({title:cm.name,url}).catch(()=>{});}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>showFlash(t("toast.copied"))).catch(()=>{});}}}>{t("petpage.shareBtn")}</button><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("petpage.linkDesc")}</span></div>
+              <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>{t("petpage.btn")}</span><button type="button" className="yl-quickcond-btn" style={{marginLeft:8}} onClick={()=>{const url=petPageLink(cm);if(navigator.share){navigator.share({title:cm.name,url}).catch(()=>{});}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>showFlash(t("toast.copied"))).catch(()=>{});}}}>{t("petpage.shareBtn")}</button><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("petpage.linkDesc")}</span></div>
             ):null}
             {cm.cardId&&cm.cardPublic?(
-              <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>📱 {t("card.qrTitle")}</span>
+              <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>{t("card.qrTitle")}</span>
                 <div style={{display:"flex",gap:12,alignItems:"center",marginTop:8,flexWrap:"wrap"}}>
                   <QrCodeSvg text={petCardLink(cm.cardId)} px={150}/>
                   <div style={{display:"flex",flexDirection:"column",gap:8,alignItems:"flex-start",minWidth:160,flex:1}}>
@@ -11138,34 +11144,34 @@ function App(){
                 </div>
               </div>
             ):(
-              <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>📱 {t("card.qrTitle")}</span><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.qrNeedPublish")}</span></div>
+              <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>{t("card.qrTitle")}</span><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.qrNeedPublish")}</span></div>
             )}
-            <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>🎨 {t("card.themeLabel")}</span><div className="yl-themepick">{CARD_THEMES.map(th=>{const pvSrc=photos[editCardPhoto]||photos[cm.avatar];return(<button key={th} type="button" className={"yl-themeprev tp-"+th+(editCardTheme===th?" on":"")} onClick={()=>applyCardTheme(cm,th)} aria-label={t("card.theme."+th)}><span className="tp-hero">{pvSrc?<img src={pvSrc} alt=""/>:<span className="tp-emoji">{cm.emoji}</span>}</span><span className="tp-name">{cm.name}</span><span className="tp-label">{t("card.theme."+th)}</span></button>);})}</div><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.themeDesc")}</span><span className="yl-set-desc" style={{width:"100%",marginTop:2}}>{t("card.themeInstant")}</span></div>
-            <div className="yl-opt" style={{marginTop:10,width:"100%"}}><span>🖼️ {t("card.photo")}</span><div style={{display:"flex",gap:10,alignItems:"center",marginTop:6}}>{(photos[editCardPhoto]||photos[cm.avatar])?<img src={photos[editCardPhoto]||photos[cm.avatar]} alt="" style={{width:64,height:64,objectFit:"cover",borderRadius:12}}/>:<span style={{fontSize:34}}>{cm.emoji}</span>}<div style={{display:"flex",flexDirection:"column",gap:6,alignItems:"flex-start"}}><label className="yl-addbtn sm" style={{cursor:"pointer"}}>{t("card.photoPick")}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickPetCardPhoto}/></label><button type="button" className="yl-quickcond-btn" onClick={()=>setCardPickOpen(o=>!o)}>{t("card.photoFromAlbum")}</button>{editCardPhoto&&<button type="button" className="yl-linkbtn" onClick={()=>setEditCardPhoto("")}>{t("card.photoUseProfile")}</button>}</div></div>{cardPickOpen&&(()=>{const ids=memberPhotoIds(cm.id);return ids.length?(<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{ids.map(pid=>(<button key={pid} type="button" onClick={()=>pickCardPhotoFromAlbum(pid)} style={{padding:0,border:"none",background:"none",cursor:"pointer"}}>{photos[pid]?<img src={photos[pid]} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:8}}/>:<span style={{display:"inline-block",width:52,height:52,borderRadius:8,background:"rgba(0,0,0,.08)"}}/>}</button>))}</div>):(<span className="yl-set-desc" style={{width:"100%",marginTop:6}}>{t("card.photoAlbumEmpty")}</span>);})()}<span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.photoDesc")}</span></div>
-            <div className="yl-opt" style={{marginTop:10,width:"100%"}}><span>🌈 {t("card.photos")}</span>
+            <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>{t("card.themeLabel")}</span><div className="yl-themepick">{CARD_THEMES.map(th=>{const pvSrc=photos[editCardPhoto]||photos[cm.avatar];return(<button key={th} type="button" className={"yl-themeprev tp-"+th+(editCardTheme===th?" on":"")} onClick={()=>applyCardTheme(cm,th)} aria-label={t("card.theme."+th)}><span className="tp-hero">{pvSrc?<img src={pvSrc} alt=""/>:<span className="tp-emoji">{initialOf(cm.name)}</span>}</span><span className="tp-name">{cm.name}</span><span className="tp-label">{t("card.theme."+th)}</span></button>);})}</div><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.themeDesc")}</span><span className="yl-set-desc" style={{width:"100%",marginTop:2}}>{t("card.themeInstant")}</span></div>
+            <div className="yl-opt" style={{marginTop:10,width:"100%"}}><span>{t("card.photo")}</span><div style={{display:"flex",gap:10,alignItems:"center",marginTop:6}}>{(photos[editCardPhoto]||photos[cm.avatar])?<img src={photos[editCardPhoto]||photos[cm.avatar]} alt="" style={{width:64,height:64,objectFit:"cover",borderRadius:12}}/>:<span style={{fontSize:34}}>{initialOf(cm.name)}</span>}<div style={{display:"flex",flexDirection:"column",gap:6,alignItems:"flex-start"}}><label className="yl-addbtn sm" style={{cursor:"pointer"}}>{t("card.photoPick")}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickPetCardPhoto}/></label><button type="button" className="yl-quickcond-btn" onClick={()=>setCardPickOpen(o=>!o)}>{t("card.photoFromAlbum")}</button>{editCardPhoto&&<button type="button" className="yl-linkbtn" onClick={()=>setEditCardPhoto("")}>{t("card.photoUseProfile")}</button>}</div></div>{cardPickOpen&&(()=>{const ids=memberPhotoIds(cm.id);return ids.length?(<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{ids.map(pid=>(<button key={pid} type="button" onClick={()=>pickCardPhotoFromAlbum(pid)} style={{padding:0,border:"none",background:"none",cursor:"pointer"}}>{photos[pid]?<img src={photos[pid]} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:8}}/>:<span style={{display:"inline-block",width:52,height:52,borderRadius:8,background:"rgba(0,0,0,.08)"}}/>}</button>))}</div>):(<span className="yl-set-desc" style={{width:"100%",marginTop:6}}>{t("card.photoAlbumEmpty")}</span>);})()}<span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.photoDesc")}</span></div>
+            <div className="yl-opt" style={{marginTop:10,width:"100%"}}><span>{t("card.photos")}</span>
               {editCardPhotos.length>0&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>{editCardPhotos.map(pid=>(<span key={pid} style={{position:"relative",display:"inline-block"}}>{photos[pid]?<img src={photos[pid]} alt="" style={{width:64,height:64,objectFit:"cover",borderRadius:12}}/>:<span style={{display:"inline-block",width:64,height:64,borderRadius:12,background:"rgba(0,0,0,.08)"}}/>}<button type="button" aria-label="×" onClick={()=>setEditCardPhotos(list=>list.filter(x=>x!==pid))} style={{position:"absolute",top:-6,right:-6,width:22,height:22,borderRadius:11,border:"none",background:"#B3543F",color:"#fff",cursor:"pointer",lineHeight:1}}>×</button></span>))}</div>}
               {editCardPhotos.length<3&&<div style={{display:"flex",gap:6,marginTop:8,flexWrap:"wrap"}}><label className="yl-addbtn sm" style={{cursor:"pointer"}}>{t("card.photoAdd")}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickCardExtraPhoto}/></label><button type="button" className="yl-quickcond-btn" onClick={()=>setCardExtraPickOpen(o=>!o)}>{t("card.photoFromAlbum")}</button></div>}
               {cardExtraPickOpen&&(()=>{const ids=memberPhotoIds(cm.id);return ids.length?(<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{ids.map(pid=>(<button key={pid} type="button" onClick={()=>pickCardExtraFromAlbum(pid)} style={{padding:0,border:"none",background:"none",cursor:"pointer"}}>{photos[pid]?<img src={photos[pid]} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:8}}/>:<span style={{display:"inline-block",width:52,height:52,borderRadius:8,background:"rgba(0,0,0,.08)"}}/>}</button>))}</div>):(<span className="yl-set-desc" style={{width:"100%",marginTop:6}}>{t("card.photoAlbumEmpty")}</span>);})()}
               <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.photosDesc")}</span>
             </div>
             <p className="yl-cardsec-label" style={{marginTop:14}}>{t("card.fieldsTitle")}</p>
-            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>💖 {t("card.personality")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editPersonality} onChange={e=>setEditPersonality(e.target.value)} placeholder={t("card.personalityPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowPersonality} onChange={e=>setEditShowPersonality(e.target.checked)}/> {t("card.showOnCard")}</label></div>
-            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>⭐ {t("card.skills")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editSkills} onChange={e=>setEditSkills(e.target.value)} placeholder={t("card.skillsPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowSkills} onChange={e=>setEditShowSkills(e.target.checked)}/> {t("card.showOnCard")}</label></div>
-            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>🍪 {t("card.favSnack")}</span><input className="yl-input sm" style={{marginTop:4}} value={editFavSnack} onChange={e=>setEditFavSnack(e.target.value)} placeholder={t("card.favSnackPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowFavSnack} onChange={e=>setEditShowFavSnack(e.target.checked)}/> {t("card.showOnCard")}</label></div>
-            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>⚠️ {t("card.caution")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editCaution} onChange={e=>setEditCaution(e.target.value)} placeholder={t("card.cautionPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowCaution} onChange={e=>setEditShowCaution(e.target.checked)}/> {t("card.showOnCard")}</label></div>
-            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>📷 {t("card.instagram")}</span><input className="yl-input sm" style={{marginTop:4}} value={editInstagram} onChange={e=>setEditInstagram(e.target.value)} placeholder={t("card.snsPh")}/><span style={{display:"block",marginTop:6}}>🎵 {t("card.tiktok")}</span><input className="yl-input sm" style={{marginTop:4}} value={editTiktok} onChange={e=>setEditTiktok(e.target.value)} placeholder={t("card.snsPh")}/><span style={{display:"block",marginTop:6}}>▶️ {t("card.youtube")}</span><input className="yl-input sm" style={{marginTop:4}} value={editYoutube} onChange={e=>setEditYoutube(e.target.value)} placeholder={t("card.youtubePh")}/><span style={{display:"block",marginTop:6}}>🎬 {t("card.video")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardVideo} onChange={e=>setEditCardVideo(e.target.value)} placeholder={t("card.videoPh")}/><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.videoDesc")}</span><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowSns} onChange={e=>setEditShowSns(e.target.checked)}/> {t("card.showOnCard")}</label></div>
-            <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>🚨 {t("card.lostTitle")}</span>
+            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>{t("card.personality")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editPersonality} onChange={e=>setEditPersonality(e.target.value)} placeholder={t("card.personalityPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowPersonality} onChange={e=>setEditShowPersonality(e.target.checked)}/> {t("card.showOnCard")}</label></div>
+            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>{t("card.skills")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editSkills} onChange={e=>setEditSkills(e.target.value)} placeholder={t("card.skillsPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowSkills} onChange={e=>setEditShowSkills(e.target.checked)}/> {t("card.showOnCard")}</label></div>
+            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>{t("card.favSnack")}</span><input className="yl-input sm" style={{marginTop:4}} value={editFavSnack} onChange={e=>setEditFavSnack(e.target.value)} placeholder={t("card.favSnackPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowFavSnack} onChange={e=>setEditShowFavSnack(e.target.checked)}/> {t("card.showOnCard")}</label></div>
+            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span><Icon name="alert" size={14}/> {t("card.caution")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editCaution} onChange={e=>setEditCaution(e.target.value)} placeholder={t("card.cautionPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowCaution} onChange={e=>setEditShowCaution(e.target.checked)}/> {t("card.showOnCard")}</label></div>
+            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>{t("card.instagram")}</span><input className="yl-input sm" style={{marginTop:4}} value={editInstagram} onChange={e=>setEditInstagram(e.target.value)} placeholder={t("card.snsPh")}/><span style={{display:"block",marginTop:6}}>{t("card.tiktok")}</span><input className="yl-input sm" style={{marginTop:4}} value={editTiktok} onChange={e=>setEditTiktok(e.target.value)} placeholder={t("card.snsPh")}/><span style={{display:"block",marginTop:6}}>▶️ {t("card.youtube")}</span><input className="yl-input sm" style={{marginTop:4}} value={editYoutube} onChange={e=>setEditYoutube(e.target.value)} placeholder={t("card.youtubePh")}/><span style={{display:"block",marginTop:6}}>{t("card.video")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardVideo} onChange={e=>setEditCardVideo(e.target.value)} placeholder={t("card.videoPh")}/><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.videoDesc")}</span><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowSns} onChange={e=>setEditShowSns(e.target.checked)}/> {t("card.showOnCard")}</label></div>
+            <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span><Icon name="alert" size={14}/> {t("card.lostTitle")}</span>
               <label className="yl-lost-foundtoggle" style={{marginTop:6}}><input type="checkbox" checked={editCardLost} onChange={e=>setEditCardLost(e.target.checked)}/> {t("card.lostToggle")}</label>
               <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostDesc")}</span>
               {editCardLost&&<>
-                <span style={{display:"block",marginTop:8}}>📞 {t("card.lostContact")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostContact} onChange={e=>setEditCardLostContact(e.target.value)} placeholder={t("card.lostContactPh")}/>
-                <span style={{display:"block",marginTop:8}}>👤 {t("card.lostOwner")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostOwner} onChange={e=>setEditCardLostOwner(e.target.value)}/>
+                <span style={{display:"block",marginTop:8}}>{t("card.lostContact")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostContact} onChange={e=>setEditCardLostContact(e.target.value)} placeholder={t("card.lostContactPh")}/>
+                <span style={{display:"block",marginTop:8}}>{t("card.lostOwner")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostOwner} onChange={e=>setEditCardLostOwner(e.target.value)}/>
                 <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostOwnerHint")}</span>
-                <span style={{display:"block",marginTop:8}}>💬 {t("card.lostNote")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editCardLostNote} onChange={e=>setEditCardLostNote(e.target.value)} placeholder={t("card.lostNotePh")}/>
-                <span style={{display:"block",marginTop:10}}>🔗 {t("card.lostSns")}</span>
-                {regSns.length?regSns.map(s=>(<label key={s.kind} className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editCardLostSns.indexOf(s.kind)>=0} onChange={e=>setEditCardLostSns(list=>e.target.checked?[...list,s.kind]:list.filter(k=>k!==s.kind))}/> {lostSnsIcon(s.kind)} {lostSnsLabel(s.kind)}</label>)):(<span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostSnsNone")}</span>)}
+                <span style={{display:"block",marginTop:8}}>{t("card.lostNote")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editCardLostNote} onChange={e=>setEditCardLostNote(e.target.value)} placeholder={t("card.lostNotePh")}/>
+                <span style={{display:"block",marginTop:10}}>{t("card.lostSns")}</span>
+                {regSns.length?regSns.map(s=>(<label key={s.kind} className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editCardLostSns.indexOf(s.kind)>=0} onChange={e=>setEditCardLostSns(list=>e.target.checked?[...list,s.kind]:list.filter(k=>k!==s.kind))}/> {lostSnsLabel(s.kind)}</label>)):(<span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostSnsNone")}</span>)}
                 <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostSnsDesc")}</span>
-                <span style={{display:"block",marginTop:10}}>📍 {t("card.lostSighting")}</span>
+                <span style={{display:"block",marginTop:10}}>{t("card.lostSighting")}</span>
                 <span style={{display:"block",marginTop:6}}>{t("lost.placeLabel")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostPlace} onChange={e=>setEditCardLostPlace(e.target.value)} placeholder={t("lost.placePh")}/>
                 <span style={{display:"block",marginTop:6}}>{t("lost.placeNoteLabel")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostPlaceNote} onChange={e=>setEditCardLostPlaceNote(e.target.value)} placeholder={t("lost.placeNotePh")}/>
                 <span style={{display:"block",marginTop:6}}>{t("lost.whenLabel")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostWhen} onChange={e=>setEditCardLostWhen(e.target.value)} placeholder={t("lost.whenPh")}/>
@@ -11187,22 +11193,22 @@ function App(){
       {confirmDiscardCard&&<div className="yl-overlay" onClick={()=>setConfirmDiscardCard(false)}><div className="yl-modal" onClick={e=>e.stopPropagation()}><h3 className="yl-modal-title">{t("card.section")}</h3><p className="yl-modal-body">{t("card.discardBody")}</p><div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setConfirmDiscardCard(false)}>{t("member.discardKeep")}</button><button className="yl-modal-del" onClick={doDiscardCard}>{t("member.discardDo")}</button></div></div></div>}
       {mePicker&&<div className="yl-overlay" onClick={()=>{persistMeName(meNameDraft.trim());setMePicker(false);}}><div className="yl-modal edit" onClick={e=>e.stopPropagation()}><h3 className="yl-modal-title">{t("me.title")}</h3>
         <div className="yl-editavatar">
-          {meAvatar&&photos[meAvatar]?<img className="yl-avatar lg" src={photos[meAvatar]} alt=""/>:<span className="yl-editavatar-emoji">{meEmoji}</span>}
+          {meAvatar&&photos[meAvatar]?<img className="yl-avatar lg" src={photos[meAvatar]} alt=""/>:<span className="yl-editavatar-emoji">{initialOf(meName||t("common.me"))}</span>}
           <label className="yl-editavatar-btn"><Icon name="camera" size={14}/> {t("prof.usePhoto")}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickMeAvatar}/></label>
           {meAvatar&&<button className="yl-editavatar-clear" onClick={clearMeAvatar}>{t("prof.backToEmoji")}</button>}
         </div>
         <label className="yl-opt" style={{width:"100%",marginBottom:12}}>{t("me.nameLabel")}{t("common.optional")}<input className="yl-input sm" style={{marginTop:4}} value={meNameDraft} onChange={e=>setMeNameDraft(e.target.value)} placeholder={t("ecard.meFallback")}/></label>
-        {!meAvatar&&<><p className="yl-modal-body" style={{margin:"0 0 8px"}}>{t("emoji.pickTitle")} <button type="button" className="yl-emoji-current" onClick={()=>setMeEmojiOpen(o=>!o)} aria-expanded={meEmojiOpen}>{emojiWithTone(meEmoji,meSkinTone)}<span className="yl-colorpick-caret">{meEmojiOpen?"▲":"▼"}</span></button></p>{meEmojiOpen&&<div className="yl-emoji-grid">{ME_EMOJIS.map(e=><button key={e} className={"yl-emoji-pick"+(meEmoji===e?" on":"")} onClick={()=>{persistMeEmoji(e);setMeEmojiOpen(false);}}>{e}</button>)}</div>}{meEmojiOpen&&isToneableEmoji(meEmoji)&&<div className="yl-kindrow" style={{marginTop:6}}><span className="yl-set-desc">{t("prof.skinTone")}</span>{SKIN_TONES.map(tn=>(<button key={tn.key||"def"} type="button" className={"yl-emoji"+(meSkinTone===tn.key?" on":"")} title={tn.key?t(toneTitleKey(tn.key)):""} onClick={()=>persistMeSkinTone(tn.key)}>{emojiWithTone(meEmoji,tn.key)}</button>))}</div>}</>}
+        
         <p className="yl-modal-body" style={{margin:"4px 0 8px"}}><Icon name="palette" size={14}/> {t("me.calColor")} <button type="button" className="yl-colorpick-btn" onClick={()=>setMeColorOpen(o=>!o)} aria-expanded={meColorOpen}><span className="yl-colordot" style={{background:colorOf("me")}}/><span className="yl-colorpick-caret">{meColorOpen?"▲":"▼"}</span></button></p>{meColorOpen&&<div className="yl-colorrow" style={{justifyContent:"center",marginBottom:14}}>{MEMBER_COLORS.map(col=><button key={col} className={"yl-colordot"+(colorOf("me")===col?" on":"")} style={{background:col}} onClick={()=>{persistMeColor(col);setMeColorOpen(false);}} aria-label={t("a11y.pickColor")}/>)}</div>}
         <div className="yl-modal-btns"><button className="yl-addbtn modal" onClick={()=>{persistMeName(meNameDraft.trim());setMePicker(false);}}>{t("me.saveClose")}</button></div></div></div>}
       {confirmDiscardAdd&&<div className="yl-overlay" onClick={()=>setConfirmDiscardAdd(false)}><div className="yl-modal" onClick={e=>e.stopPropagation()}><h3 className="yl-modal-title">{t("member.addTitle")}</h3><p className="yl-modal-body">{t("member.discardAddBody")}</p><div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setConfirmDiscardAdd(false)}>{t("member.discardKeep")}</button><button className="yl-modal-del" onClick={doCancelAdd}>{t("member.discardDo")}</button></div></div></div>}
-      {confirmDel&&<div className="yl-overlay" onClick={()=>setConfirmDel(null)}><div className="yl-modal" onClick={e=>e.stopPropagation()}><div className="yl-modal-emoji">{confirmDel.emoji}</div><h3 className="yl-modal-title">{t("member.deleteConfirm",{name:confirmDel.name})}</h3><p className="yl-modal-body">{(()=>{const n=items.filter(x=>x.space===confirmDel.id).length;return n>0?t("member.deleteConfirmRecords",{n}):t("member.deleteConfirmBody");})()}</p><div className="yl-typecheck"><p className="yl-typecheck-hint">{t("type.delHint",{word:t("type.word")})}</p><IMEInput className="yl-input yl-typecheck-input" value={delWord} onChange={setDelWord} placeholder={t("type.word")}/></div><div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setConfirmDel(null)}>{t("common.cancel")}</button><button className="yl-modal-del" disabled={delWord.trim()!==t("type.word")} onClick={()=>removeMember(confirmDel.id)}>{t("member.deleteDo")}</button></div></div></div>}
+      {confirmDel&&<div className="yl-overlay" onClick={()=>setConfirmDel(null)}><div className="yl-modal" onClick={e=>e.stopPropagation()}><div className="yl-modal-emoji">{avatarNode(confirmDel,"lg")}</div><h3 className="yl-modal-title">{t("member.deleteConfirm",{name:confirmDel.name})}</h3><p className="yl-modal-body">{(()=>{const n=items.filter(x=>x.space===confirmDel.id).length;return n>0?t("member.deleteConfirmRecords",{n}):t("member.deleteConfirmBody");})()}</p><div className="yl-typecheck"><p className="yl-typecheck-hint">{t("type.delHint",{word:t("type.word")})}</p><IMEInput className="yl-input yl-typecheck-input" value={delWord} onChange={setDelWord} placeholder={t("type.word")}/></div><div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setConfirmDel(null)}>{t("common.cancel")}</button><button className="yl-modal-del" disabled={delWord.trim()!==t("type.word")} onClick={()=>removeMember(confirmDel.id)}>{t("member.deleteDo")}</button></div></div></div>}
       {lifeDraft&&(
         <div className="yl-overlay" onClick={()=>setLifeDraft(null)}>
           <div className="yl-modal edit life" onClick={e=>e.stopPropagation()}>
             <h3 className="yl-modal-title">{lifeDraft.mode==="edit"?t("life.editTitle"):t("life.newTitle")}</h3>
             {/* カテゴリ */}
-            <div className="yl-typerow" style={{marginBottom:10}}>{CAL_CATS.map(c=><button key={c.key} className={"yl-chip"+(lifeDraft.category===c.key?" on":"")} style={lifeDraft.category===c.key?{background:"#E39A5C",color:"#fff",borderColor:"transparent"}:undefined} onClick={()=>setLifeDraft(p=>({...p,category:c.key}))}>{c.emoji} {t("cat."+c.key)}</button>)}</div>
+            <div className="yl-typerow" style={{marginBottom:10}}>{CAL_CATS.map(c=><button key={c.key} className={"yl-chip"+(lifeDraft.category===c.key?" on":"")} style={lifeDraft.category===c.key?{background:"#E39A5C",color:"#fff",borderColor:"transparent"}:undefined} onClick={()=>setLifeDraft(p=>({...p,category:c.key}))}><EmojiIcon emoji={c.emoji} size={15}/> {t("cat."+c.key)}</button>)}</div>
             {/* 誰の */}
             <div className="yl-typerow" style={{marginBottom:10}}>{spaces.map(s=><button key={s.id} className={"yl-chip yl-chip-person"+(lifeDraft.space===s.id?" on":"")} style={lifeDraft.space===s.id?{background:"#D98A4E",color:"#fff",borderColor:"transparent"}:undefined} onClick={()=>setLifeDraft(p=>({...p,space:s.id}))}>{avatarNode(s,"xs")} {s.name}</button>)}</div>
             <input className="yl-input" value={lifeDraft.title} onChange={e=>setLifeDraft(p=>({...p,title:e.target.value}))} placeholder={lifeDraft.category==="event"?t("ph.eventTitle"):t("ph.memoTitle")}/>
@@ -11237,7 +11243,7 @@ function App(){
             })()}
             <div className="yl-optrow"><label className="yl-opt">{t("life.date")}<input type="date" className="yl-date" value={lifeDraft.date} onChange={e=>setLifeDraft(p=>({...p,date:e.target.value}))}/></label>{lifeDraft.category==="event"&&<label className="yl-opt yl-lost-foundtoggle"><input type="checkbox" checked={lifeDraft.multiOpen!==undefined?!!lifeDraft.multiOpen:!!lifeDraft.endDate} onChange={e=>setLifeDraft(p=>({...p,multiOpen:e.target.checked,endDate:e.target.checked?p.endDate:""}))}/> {t("life.multiDay")}</label>}{lifeDraft.category==="event"&&(lifeDraft.multiOpen!==undefined?!!lifeDraft.multiOpen:!!lifeDraft.endDate)&&<label className="yl-opt">{t("life.endDate")}<input type="date" className="yl-date" value={lifeDraft.endDate||""} onChange={e=>setLifeDraft(p=>({...p,endDate:e.target.value}))}/></label>}</div>
             <div className="yl-optrow"><label className="yl-opt">{t("life.time")}<TimeInput value={lifeDraft.time} onChange={tv=>setLifeDraft(p=>({...p,time:tv}))}/></label>{lifeDraft.category==="event"&&<span style={{alignSelf:"flex-end",paddingBottom:10}}>〜</span>}{lifeDraft.category==="event"&&<label className="yl-opt">{t("edit.endTime")}<TimeInput value={lifeDraft.endTime||""} onChange={tv=>setLifeDraft(p=>({...p,endTime:tv}))}/></label>}{lifeDraft.category==="event"&&<label className="yl-opt">{t("life.repeat")}<select className="yl-select" value={lifeDraft.repeat} onChange={e=>{const v=e.target.value;setLifeDraft(p=>({...p,repeat:v,repeatDays:v==="weekly"&&(!p.repeatDays||!p.repeatDays.length)?[dowOf(p.date||todayIso)]:p.repeatDays}));}}>{REPEATS.map(r=><option key={r.key} value={r.key}>{t("repeat."+r.key)}</option>)}</select></label>}{lifeDraft.category==="event"&&renderRepeatDays(lifeDraft.repeat,lifeDraft.repeatDays,v=>setLifeDraft(p=>({...p,repeatDays:v})),lifeDraft.date)}</div>
-            {lifeDraft.category==="event"&&<div className="yl-evcatrow"><span className="yl-notify-label"><Icon name="tag" size={14}/> {t("calcat.title")}</span><div className="yl-typerow" style={{flexWrap:"wrap",gap:6,marginTop:6}}>{allEvCats.map(c=><button key={c.key} type="button" className={"yl-chip"+(lifeDraft.evCat===c.key?" on":"")} style={lifeDraft.evCat===c.key?{background:c.color,color:"#fff",borderColor:"transparent"}:undefined} onClick={()=>setLifeDraft(p=>({...p,evCat:c.key}))}>{c.emoji} {c.name}</button>)}</div></div>}
+            {lifeDraft.category==="event"&&<div className="yl-evcatrow"><span className="yl-notify-label"><Icon name="tag" size={14}/> {t("calcat.title")}</span><div className="yl-typerow" style={{flexWrap:"wrap",gap:6,marginTop:6}}>{allEvCats.map(c=><button key={c.key} type="button" className={"yl-chip"+(lifeDraft.evCat===c.key?" on":"")} style={lifeDraft.evCat===c.key?{background:c.color,color:"#fff",borderColor:"transparent"}:undefined} onClick={()=>setLifeDraft(p=>({...p,evCat:c.key}))}><EmojiIcon emoji={c.emoji} size={15}/> {c.name}</button>)}</div></div>}
             {/* 通知は「予定」のときだけ。思い出・日記は過去の記録なので事前通知は表示しない */}
             {lifeDraft.category==="event"&&<div className="yl-notify"><span className="yl-notify-label"><Icon name="bell" size={14}/> {t("life.notify")}{notifPerm==="default"&&<button className="yl-notif-small" onClick={handleNotifRequest}>{t("notif.allowShort")}</button>}</span><div className="yl-notify-chips">{REMINDER_OPTS.map(o=><button key={o.key} className={"yl-nchip"+(lifeDraft.reminders.includes(o.key)?" on":"")} onClick={()=>toggleLifeReminder(o.key)}>{t("remind."+o.key)}</button>)}</div>{lifeDraft.reminders.length>=4&&<p className="yl-notify-hint">{t("life.notifyHint")}</p>}</div>}
             {lifeDraft.category==="event"&&<button type="button" className="yl-detail-toggle" onClick={()=>setLifeDetailOpen(o=>!o)} aria-expanded={lifeDetailOpen}><Icon name="plus" size={13}/> {t("edit.details")}<span className="yl-colorpick-caret">{lifeDetailOpen?"▲":"▼"}</span></button>}{lifeDraft.category==="event"&&<div className="yl-detailfields" style={lifeDetailOpen?undefined:{display:"none"}}><label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="pin" size={13}/> {t("edit.place")}</span><input className="yl-input sm" value={lifeDraft.place||""} onChange={e=>setLifeDraft(p=>({...p,place:e.target.value}))} placeholder={t("edit.placePh")}/></label><label className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="link" size={13}/> URL</span><input className="yl-input sm" type="url" inputMode="url" value={lifeDraft.url||""} onChange={e=>setLifeDraft(p=>({...p,url:e.target.value}))} placeholder={t("edit.urlPh")}/></label><div className="yl-detail-field"><span className="yl-detail-flabel"><Icon name="check" size={13}/> {t("edit.checklist")}</span>{(lifeDraft.checklist||[]).length>0&&<ul className="yl-clist">{lifeDraft.checklist.map(c=>(<li key={c.id} className="yl-clist-item"><button type="button" className={"yl-clist-box"+(c.done?" on":"")} onClick={()=>toggleLifeCheck(c.id)} aria-label={t("a11y.check")}><svg viewBox="0 0 24 24" width="12" height="12"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></button><span className={"yl-clist-text"+(c.done?" done":"")}>{c.text}</span><button type="button" className="yl-clist-del" onClick={()=>removeLifeCheck(c.id)} aria-label={t("a11y.delete")}>×</button></li>))}</ul>}<div className="yl-clist-add"><input className="yl-input sm" value={lifeDraft.checkDraft||""} onChange={e=>setLifeDraft(p=>({...p,checkDraft:e.target.value}))} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addLifeCheck();}}} placeholder={t("edit.checkAddPh")}/><button type="button" className="yl-addbtn sm" onClick={addLifeCheck}>＋</button></div></div></div>}
@@ -11257,7 +11263,7 @@ function App(){
             <p className="yl-calcat-sec">{t("calcat.presets")}</p>
             {allEvCats.filter(c=>c.preset).map(c=>(
               <div key={c.key} className="yl-calcat-row">
-                <span className="yl-calcat-emoji">{c.emoji}</span>
+                <span className="yl-calcat-emoji"><EmojiIcon emoji={c.emoji} size={18}/></span>
                 <span className="yl-calcat-name">{c.name}</span>
                 <button type="button" className="yl-colorpick-btn" onClick={()=>setCatEdit({key:c.key,preset:true,name:c.name,emoji:c.emoji,color:c.color})} aria-label={t("a11y.pickColor")}><span className="yl-colordot" style={{background:c.color}}/></button>
               </div>
@@ -11266,7 +11272,7 @@ function App(){
             {(calCatsState.custom||[]).length===0&&<p className="yl-routine-empty" style={{padding:"2px 0 6px"}}>{t("calcat.none")}</p>}
             {(calCatsState.custom||[]).map((c,i,arr)=>(
               <div key={c.id} className="yl-calcat-row">
-                <span className="yl-calcat-emoji">{c.emoji}</span>
+                <span className="yl-calcat-emoji"><EmojiIcon emoji={c.emoji} size={18}/></span>
                 <span className="yl-calcat-name">{c.name}</span>
                 <button type="button" className="yl-calcat-mini" onClick={()=>moveCalCat(c.id,-1)} disabled={i===0} aria-label={t("wx.moveUp")}>↑</button>
                 <button type="button" className="yl-calcat-mini" onClick={()=>moveCalCat(c.id,1)} disabled={i===arr.length-1} aria-label={t("wx.moveDown")}>↓</button>
@@ -11281,12 +11287,11 @@ function App(){
               </div>);})()}
             {catEdit?(
               <div className="yl-calcat-form">
-                {!catEdit.preset&&(
+                {!catEdit.preset&&(<>
                   <div className="yl-calcat-formrow">
                     <input className="yl-input sm" style={{flex:1}} value={catEdit.name} onChange={e=>setCatEdit(p=>({...p,name:e.target.value}))} placeholder={t("calcat.namePh")}/>
-                    <input className="yl-input sm" style={{width:64,textAlign:"center"}} value={catEdit.emoji} onChange={e=>setCatEdit(p=>({...p,emoji:e.target.value}))} placeholder={t("calcat.emoji")} maxLength={4}/>
-                  </div>
-                )}
+                    </div><div className="yl-emoji-grid" style={{marginTop:8}}>{PICKER_EMOJIS.map(e=><button key={e} type="button" className={"yl-emoji-pick"+(catEdit.emoji===e?" on":"")} onClick={()=>setCatEdit(p=>({...p,emoji:e}))}><EmojiIcon emoji={e} size={19}/></button>)}</div>
+                </>)}
                 <div className="yl-colorrow" style={{margin:"8px 0"}}>{MEMBER_COLORS.map(col=><button key={col} type="button" className={"yl-colordot"+(catEdit.color===col?" on":"")} style={{background:col}} onClick={()=>setCatEdit(p=>({...p,color:col}))} aria-label={t("a11y.pickColor")}/>)}</div>
                 <div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setCatEdit(null)}>{t("common.cancel")}</button><button className="yl-addbtn modal" onClick={applyCatEdit}>{t("common.save")}</button></div>
               </div>
@@ -11325,7 +11330,7 @@ function App(){
         <div className="yl-overlay" onClick={()=>setExpEdit(null)}>
           <div className="yl-modal edit" onClick={e=>e.stopPropagation()}>
             <h3 className="yl-modal-title">{t("exp.editTitle")}</h3>
-            <div className="yl-exp-input"><span className="yl-exp-amt"><span className="yl-exp-yen">¥</span><input type="number" inputMode="numeric" className="yl-health-num" value={expEdit.amount} onChange={e=>setExpEdit(x=>({...x,amount:e.target.value}))} placeholder={t("common.amount")}/></span><select className="yl-select" value={expEdit.category} onChange={e=>setExpEdit(x=>({...x,category:e.target.value}))}>{(()=>{const cats=expenseCatsFor(curKind,activeMember?activeMember.personType:null);const has=cats.some(c=>c.key===expEdit.category);return(has?cats:[...cats,expCatMeta(expEdit.category)]).map(c=><option key={c.key} value={c.key}>{c.emoji} {expCatLabel(c)}</option>);})()}</select></div>
+            <div className="yl-exp-input"><span className="yl-exp-amt"><span className="yl-exp-yen">¥</span><input type="number" inputMode="numeric" className="yl-health-num" value={expEdit.amount} onChange={e=>setExpEdit(x=>({...x,amount:e.target.value}))} placeholder={t("common.amount")}/></span><select className="yl-select" value={expEdit.category} onChange={e=>setExpEdit(x=>({...x,category:e.target.value}))}>{(()=>{const cats=expenseCatsFor(curKind,activeMember?activeMember.personType:null);const has=cats.some(c=>c.key===expEdit.category);return(has?cats:[...cats,expCatMeta(expEdit.category)]).map(c=><option key={c.key} value={c.key}>{expCatLabel(c)}</option>);})()}</select></div>
             <textarea className="yl-input yl-detail-memo" style={{marginTop:10}} value={expEdit.note} onChange={e=>setExpEdit(x=>({...x,note:e.target.value}))} placeholder={t("common.memoOpt")} rows={2}/>
             <label className="yl-opt" style={{marginTop:10}}>{t("exp.dateLabel")}<input type="date" className="yl-date" value={expEdit.date} onChange={e=>setExpEdit(x=>({...x,date:e.target.value}))}/></label>
             <div className="yl-modal-btns">
@@ -11403,7 +11408,7 @@ function App(){
           <div className="yl-modal edit" onClick={e=>e.stopPropagation()}>
             <h3 className="yl-modal-title">{t("docs.addTitle")}</h3>
             <p className="yl-set-desc" style={{display:"flex",alignItems:"center",gap:5}}><Icon name="lock" size={13}/> {t("docs.deviceOnlyNote")}</p>
-            <div className="yl-chiprow" style={{margin:"10px 0"}}>{docKindsFor(curKind).map(k=>(<button key={k.k} type="button" className={"yl-chip"+(docKindS===k.k?" on":"")} onClick={()=>setDocKindS(k.k)}>{k.emoji} {k.label}</button>))}</div>
+            <div className="yl-chiprow" style={{margin:"10px 0"}}>{docKindsFor(curKind).map(k=>(<button key={k.k} type="button" className={"yl-chip"+(docKindS===k.k?" on":"")} onClick={()=>setDocKindS(k.k)}><EmojiIcon emoji={k.emoji} size={15}/> {k.label}</button>))}</div>
             <label className="yl-opt">{t("docs.nameLabel")}<input className="yl-input" value={docTitleS} onChange={e=>setDocTitleS(e.target.value)} placeholder={curKind==="pet"?t("docs.namePhPet"):t("docs.namePhPerson")}/></label>
             <label className="yl-opt">{t("docs.dateLabel")}<input type="date" className="yl-input" value={docDateS} onChange={e=>setDocDateS(e.target.value)}/></label>
             <label className="yl-opt">{t("docs.expiryLabel")}<input type="date" className="yl-input" value={docExpiryS} onChange={e=>setDocExpiryS(e.target.value)}/></label>
@@ -11472,7 +11477,7 @@ function App(){
         const allergy=docD.cautionCards;
         const hospitals=cards.filter(c=>c.kind==="hospital");
         const otherContacts=cards.filter(c=>c.kind==="emergency"||c.kind==="insurance");
-        const contactLi=(c)=>{const ph=isPhoneLike(c.body);const hmeta=c.kind==="hospital"&&[c.hours&&`🕐 ${c.hours}`,c.addr&&`📍 ${c.addr}`].filter(Boolean).join("　");return(<li key={c.id} className={ph?"yl-vetsum-contactline":undefined}>{cardMeta(c.kind).emoji} <b>{c.title}</b>{c.night?<span className="yl-emg-tag" style={{marginLeft:6}}>{t("card.nightTag")}</span>:null}{ph?<a className="yl-vetsum-tel" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>📞 {fmtJPPhone(c.body)}</a>:(c.body?`：${c.body}`:"")}{hmeta&&<span className="yl-vetsum-cmeta">{hmeta}</span>}</li>);};
+        const contactLi=(c)=>{const ph=isPhoneLike(c.body);const hmeta=c.kind==="hospital"&&[c.hours&&`${c.hours}`,c.addr&&`${c.addr}`].filter(Boolean).join("　");return(<li key={c.id} className={ph?"yl-vetsum-contactline":undefined}><EmojiIcon emoji={cardMeta(c.kind).emoji} size={15}/> <b>{c.title}</b>{c.night?<span className="yl-emg-tag" style={{marginLeft:6}}>{t("card.nightTag")}</span>:null}{ph?<a className="yl-vetsum-tel" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>{fmtJPPhone(c.body)}</a>:(c.body?`：${c.body}`:"")}{hmeta&&<span className="yl-vetsum-cmeta">{hmeta}</span>}</li>);};
         const wChange=vetSummary.wLatest&&vetSummary.wFirst&&vetSummary.wFirst!==vetSummary.wLatest?Math.round((vetSummary.wLatest.weight-vetSummary.wFirst.weight)*10)/10:null;
         return(
         <div className="yl-overlay" onClick={()=>setVetOpen(false)}>
@@ -11489,10 +11494,10 @@ function App(){
                 </div>
               </div>
               <div className="yl-vetsum-grid">
-                <div className={"yl-vetsum-sec wide"+((allergy.length||meds.length||docD.cautions.length)?" warn":"")}><h3>⚠ {t("sum.firstThings")}</h3>{(allergy.length||meds.length||docD.cautions.length)?<ul>
-                  {allergy.map(c=><li key={c.id}>⚠ <b>{c.title}</b>{c.body?`：${c.body}`:""}</li>)}
-                  {docD.cautions.map((v,i)=><li key={"pc"+i}>⚠ {v}</li>)}
-                  {meds.map(m=>{const p=medCourseParts(APP_LANG,m);return p?<li key={m.id}>💊 {[p.name,p.perDay,p.period].filter(Boolean).join(" ")}</li>:null;})}
+                <div className={"yl-vetsum-sec wide"+((allergy.length||meds.length||docD.cautions.length)?" warn":"")}><h3><Icon name="alert" size={14}/> {t("sum.firstThings")}</h3>{(allergy.length||meds.length||docD.cautions.length)?<ul>
+                  {allergy.map(c=><li key={c.id}><b>{c.title}</b>{c.body?`：${c.body}`:""}</li>)}
+                  {docD.cautions.map((v,i)=><li key={"pc"+i}><Icon name="alert" size={14}/> {v}</li>)}
+                  {meds.map(m=>{const p=medCourseParts(APP_LANG,m);return p?<li key={m.id}>{[p.name,p.perDay,p.period].filter(Boolean).join(" ")}</li>:null;})}
                 </ul>:<p className="yl-vetsum-none">{t("sheet.nothingSpecial")}</p>}</div>
                 <div className="yl-vetsum-sec"><h3>{t("sheet.basicInfo")}</h3><ul>
                   {isPet&&<li><b>{t("sheet.species")}</b>：{lblOf(SPECIES.find(s=>s.key===activeMember.species)||SPECIES[0])}{activeMember.breed?`・${activeMember.breed}`:""}</li>}
@@ -11518,11 +11523,11 @@ function App(){
                 <div className="yl-vetsum-sec wide"><h3>{t("sheet.timeline")}</h3>{docTl.length?<ul>
                   {docTl.slice(0,20).map((e,i)=><li key={i}>{summaryEntryLine(APP_LANG,{kind:"timeline",date:e.date,evKind:e.kind,parts:e.parts})}</li>)}
                 </ul>:<p className="yl-vetsum-none">{t("sheet.noRecord")}</p>}</div>
-                <div className={"yl-vetsum-sec"+(docD.nextCare.length?" highlight":"")}><h3><Icon name="syringe" size={13}/> {t("sheet.careNext")}</h3>{docD.nextCare.length?<ul>{docD.nextCare.map((c,i)=><li key={i}>💉 {c.title}：{fmtFullDateLoc(c.date,APP_LANG)}{c.time?` ${c.time}`:""}</li>)}</ul>:<p className="yl-vetsum-none">{t("sheet.noPlans")}</p>}</div>
-                {isPet&&foods.length>0&&<div className="yl-vetsum-sec"><h3>{t("rec.feedTitle")}</h3><ul>{foods.map(d=><li key={d.id}>🍚 {d.name}{foodDefShareText(d)?`：${foodDefShareText(d)}`:""}</li>)}</ul></div>}
+                <div className={"yl-vetsum-sec"+(docD.nextCare.length?" highlight":"")}><h3><Icon name="syringe" size={13}/> {t("sheet.careNext")}</h3>{docD.nextCare.length?<ul>{docD.nextCare.map((c,i)=><li key={i}>{c.title}：{fmtFullDateLoc(c.date,APP_LANG)}{c.time?` ${c.time}`:""}</li>)}</ul>:<p className="yl-vetsum-none">{t("sheet.noPlans")}</p>}</div>
+                {isPet&&foods.length>0&&<div className="yl-vetsum-sec"><h3>{t("rec.feedTitle")}</h3><ul>{foods.map(d=><li key={d.id}>{d.name}{foodDefShareText(d)?`：${foodDefShareText(d)}`:""}</li>)}</ul></div>}
                 <div className="yl-vetsum-sec wide contact"><h3><Icon name="phone" size={13}/> {t("sum.sec.contacts")}</h3>{(hospitals.length||otherContacts.length)?<ul>{hospitals.map(contactLi)}{otherContacts.map(contactLi)}</ul>:<p className="yl-vetsum-none">{t("sheet.noContactHint")}</p>}</div>
               </div>
-              <p className="yl-vetsum-note">{isPet?t("sheet.vetNote"):t("sum.footNote")}</p><p className="yl-brandfoot">🐾 {t("brand.footer")} · {BRAND_HOST}</p>
+              <p className="yl-vetsum-note">{isPet?t("sheet.vetNote"):t("sum.footNote")}</p><p className="yl-brandfoot">{t("brand.footer")} · {BRAND_HOST}</p>
             </div>
             <div className="yl-modal-btns yl-noprint" style={{flexWrap:"wrap"}}>
               <button className="yl-modal-cancel" onClick={()=>setVetOpen(false)}>{t("common.close")}</button>
@@ -11585,7 +11590,7 @@ function App(){
         const allergy=docD.cautionCards;
         const hospitals=docD.hospitalCards;
         const otherContacts=cards.filter(c=>c.kind==="emergency"||c.kind==="insurance");
-        const contactLi=(c)=>{const ph=isPhoneLike(c.body);const hmeta=c.kind==="hospital"&&[c.hours&&`🕐 ${c.hours}`,c.addr&&`📍 ${c.addr}`].filter(Boolean).join("　");return(<li key={c.id} className={ph?"yl-vetsum-contactline":undefined}>{cardMeta(c.kind).emoji} <b>{c.title}</b>{c.night?<span className="yl-emg-tag" style={{marginLeft:6}}>{t("card.nightTag")}</span>:null}{ph?<a className="yl-vetsum-tel" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>📞 {fmtJPPhone(c.body)}</a>:(c.body?`：${c.body}`:"")}{hmeta&&<span className="yl-vetsum-cmeta">{hmeta}</span>}</li>);};
+        const contactLi=(c)=>{const ph=isPhoneLike(c.body);const hmeta=c.kind==="hospital"&&[c.hours&&`${c.hours}`,c.addr&&`${c.addr}`].filter(Boolean).join("　");return(<li key={c.id} className={ph?"yl-vetsum-contactline":undefined}><EmojiIcon emoji={cardMeta(c.kind).emoji} size={15}/> <b>{c.title}</b>{c.night?<span className="yl-emg-tag" style={{marginLeft:6}}>{t("card.nightTag")}</span>:null}{ph?<a className="yl-vetsum-tel" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>{fmtJPPhone(c.body)}</a>:(c.body?`：${c.body}`:"")}{hmeta&&<span className="yl-vetsum-cmeta">{hmeta}</span>}</li>);};
         const notesCards=cards.filter(c=>c.kind==="other");
         const wl=items.filter(x=>x.space===tab&&x.type==="health"&&x.weight!=null).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).pop();
         const bd=activeMember.birthday;
@@ -11609,7 +11614,7 @@ function App(){
                 <p className="yl-vetsum-period">{isPet?t("sheet.handPeriodPet"):t("sheet.handPeriodOther")}{t("sheet.madeOn",{date:fmtDate(todayIso)})}</p>
               </div>
               <div className="yl-vetsum-grid">
-                <div className={"yl-vetsum-sec wide"+((allergy.length||docD.cautions.length)?" warn":"")}><h3>⚠ {t("sheet.allergyCaution")}</h3>{(allergy.length||docD.cautions.length)?<ul>{allergy.map(c=><li key={c.id}><b>{c.title}</b>{c.body?`：${c.body}`:""}</li>)}{docD.cautions.map((v,i)=><li key={"hc"+i}>{v}</li>)}</ul>:<p className="yl-vetsum-none">{t("sheet.nothingSpecial")}</p>}</div>
+                <div className={"yl-vetsum-sec wide"+((allergy.length||docD.cautions.length)?" warn":"")}><h3><Icon name="alert" size={14}/> {t("sheet.allergyCaution")}</h3>{(allergy.length||docD.cautions.length)?<ul>{allergy.map(c=><li key={c.id}><b>{c.title}</b>{c.body?`：${c.body}`:""}</li>)}{docD.cautions.map((v,i)=><li key={"hc"+i}>{v}</li>)}</ul>:<p className="yl-vetsum-none">{t("sheet.nothingSpecial")}</p>}</div>
                 <div className="yl-vetsum-sec"><h3>{isPet?t("sheet.aboutPet"):t("sheet.profile")}</h3>
                 <ul>
                   {isPet
@@ -11619,21 +11624,21 @@ function App(){
                   {wl&&<li><b>{t("chart.weight")}</b>：{wl.weight}{wl.wunit||"kg"}{parenL(fmtDate(wl.date))}</li>}
                   {activeMember.microchip&&<li><b>{t("sheet.microchip")}</b>：{activeMember.microchip}</li>}
                 </ul></div>
-                {(isPet||foods.length>0)&&<div className="yl-vetsum-sec"><h3>{t("sheet.meals")}</h3>{foods.length?<ul>{foods.map(d=>{const tms=(Array.isArray(d.feedTimes)?d.feedTimes.filter(Boolean):[]);const tm=tms.length?tms.join(" / "):(d.feedTime||"");return(<li key={d.id}>🍚 {d.name}{foodDefShareText(d)?`：${foodDefShareText(d)}`:""}{parenL(tm)}</li>);})}</ul>:<p className="yl-vetsum-none">{t("sheet.noFoodHint")}</p>}</div>}
-                {isPet&&docD.walkSlots.hours.length>0&&<div className="yl-vetsum-sec"><h3>🐾 {t("sheet.walkTime")}</h3><ul>{docD.walkSlots.hours.map((h,i)=><li key={i}>{t("sheet.walkHour",{h})}</li>)}</ul></div>}
-                {isPet&&docD.walkSlots.asks.length>0&&<div className="yl-vetsum-sec"><h3>🐾 {t("sheet.walkAsk")}</h3><ul>{docD.walkSlots.asks.map((v,i)=><li key={i}>{v}</li>)}</ul></div>}
-                {!isPet&&<div className="yl-vetsum-sec"><h3>{t("sheet.todayChores")}</h3>{todayChores.length?<ul>{todayChores.map(c=><li key={c.id}>{c.emoji||"✓"} {c.title}</li>)}</ul>:<p className="yl-vetsum-none">{t("sheet.noRecordsYet")}</p>}</div>}
+                {(isPet||foods.length>0)&&<div className="yl-vetsum-sec"><h3>{t("sheet.meals")}</h3>{foods.length?<ul>{foods.map(d=>{const tms=(Array.isArray(d.feedTimes)?d.feedTimes.filter(Boolean):[]);const tm=tms.length?tms.join(" / "):(d.feedTime||"");return(<li key={d.id}>{d.name}{foodDefShareText(d)?`：${foodDefShareText(d)}`:""}{parenL(tm)}</li>);})}</ul>:<p className="yl-vetsum-none">{t("sheet.noFoodHint")}</p>}</div>}
+                {isPet&&docD.walkSlots.hours.length>0&&<div className="yl-vetsum-sec"><h3>{t("sheet.walkTime")}</h3><ul>{docD.walkSlots.hours.map((h,i)=><li key={i}>{t("sheet.walkHour",{h})}</li>)}</ul></div>}
+                {isPet&&docD.walkSlots.asks.length>0&&<div className="yl-vetsum-sec"><h3>{t("sheet.walkAsk")}</h3><ul>{docD.walkSlots.asks.map((v,i)=><li key={i}>{v}</li>)}</ul></div>}
+                {!isPet&&<div className="yl-vetsum-sec"><h3>{t("sheet.todayChores")}</h3>{todayChores.length?<ul>{todayChores.map(c=><li key={c.id}>{stripEmoji(c.title)}</li>)}</ul>:<p className="yl-vetsum-none">{t("sheet.noRecordsYet")}</p>}</div>}
                 {!isPet&&<div className="yl-vetsum-sec"><h3>{t("sheet.todayCond")}</h3>{todayDiary.length?<ul>{todayDiary.map(r=><li key={r.id}>{diarySum(r)||t("sheet.hasRecord")}</li>)}</ul>:<p className="yl-vetsum-none">{t("sheet.noRecordsYet")}</p>}</div>}
-                {docD.careDone.length>0&&<div className="yl-vetsum-sec"><h3>{t("sheet.recentCare")}</h3><ul>{docD.careDone.map((c,i)=><li key={i}>✓ {c.title}：{fmtDate(c.when)}</li>)}</ul></div>}
-                <div className="yl-vetsum-sec"><h3>{t("rec.medsTitle")}</h3>{meds.length?<ul>{meds.map(m=>{const p=medCourseParts(APP_LANG,m);return p?<li key={m.id}>💊 {[p.name,p.perDay,p.period].filter(Boolean).join(" ")}</li>:null;})}</ul>:<p className="yl-vetsum-none">{t("sheet.none")}</p>}</div>
+                {docD.careDone.length>0&&<div className="yl-vetsum-sec"><h3>{t("sheet.recentCare")}</h3><ul>{docD.careDone.map((c,i)=><li key={i}>{c.title}：{fmtDate(c.when)}</li>)}</ul></div>}
+                <div className="yl-vetsum-sec"><h3>{t("rec.medsTitle")}</h3>{meds.length?<ul>{meds.map(m=>{const p=medCourseParts(APP_LANG,m);return p?<li key={m.id}>{[p.name,p.perDay,p.period].filter(Boolean).join(" ")}</li>:null;})}</ul>:<p className="yl-vetsum-none">{t("sheet.none")}</p>}</div>
                 <div className="yl-vetsum-sec wide contact"><h3><Icon name="stethoscope" size={13}/> {isPet?t("sheet.regularVet"):t("sheet.regularDoctor")}</h3>{hospitals.length?<ul>{hospitals.map(contactLi)}</ul>:<p className="yl-vetsum-none">{t("sheet.noHospHint")}</p>}</div>
                 <div className="yl-vetsum-sec wide contact"><h3><Icon name="phone" size={13}/> {t("sheet.emergencyContact")}</h3>{otherContacts.length?<ul>{otherContacts.map(contactLi)}</ul>:<p className="yl-vetsum-none">{t("sheet.noContactHint")}</p>}</div>
                 {!isPet&&notes.length>0&&<div className="yl-vetsum-sec"><h3>{t("sheet.familyNotes")}</h3><ul>{notes.map(n=><li key={n.id}>{n.text}{parenL(n.author)}</li>)}</ul></div>}
                 {notesCards.length>0&&<div className="yl-vetsum-sec wide memo"><h3>{t("sheet.otherMemo")}</h3><ul>{notesCards.map(c=><li key={c.id}><b>{c.title}</b>{c.body?`：${c.body}`:""}</li>)}</ul></div>}
               </div>
-              <p className="yl-vetsum-note">{isPet?t("sheet.handNotePet"):t("sheet.handNoteOther")}</p><p className="yl-brandfoot">🐾 {t("brand.footer")} · {BRAND_HOST}</p>
+              <p className="yl-vetsum-note">{isPet?t("sheet.handNotePet"):t("sheet.handNoteOther")}</p><p className="yl-brandfoot">{t("brand.footer")} · {BRAND_HOST}</p>
             </div>
-            {handIncomplete&&<p className="yl-vetsum-warn yl-noprint" style={{margin:"10px 2px 0"}}>⚠ {t("sheet.incompleteWarn")}</p>}
+            {handIncomplete&&<p className="yl-vetsum-warn yl-noprint" style={{margin:"10px 2px 0"}}><Icon name="alert" size={14}/> {t("sheet.incompleteWarn")}</p>}
             <div className="yl-modal-btns yl-noprint" style={{flexWrap:"wrap"}}>
               <button className="yl-modal-cancel" onClick={()=>setHandoverOpen(false)}>{t("common.close")}</button>
               <button className="yl-addbtn modal" disabled={imgSaving} onClick={()=>saveSheetImage(".yl-vetsum",`${safeName(activeMember.name)}-${isPet?t("sheet.careFileSuffix"):t("sheet.handoverFileSuffix")}-${todayIso}.png`,{sheet:true})}><Icon name="download" size={16}/> {t("common.saveImage")}</button>
@@ -11660,7 +11665,7 @@ function App(){
           <div className="yl-modal vetmodal" onClick={e=>e.stopPropagation()}>
             <div className="yl-lost yl-ecard" style={{"--mc":colorOf(activeMember?activeMember.id:"me")}}>
               <p className="yl-lost-head">{t("safety.emergencyCard")}</p>
-              <div className="yl-lost-photo">{showEcardPhoto?<img src={av} alt=""/>:<span className="yl-lost-emoji">{M.emoji||"👤"}</span>}</div>
+              <div className="yl-lost-photo">{showEcardPhoto?<img src={av} alt=""/>:<span className="yl-lost-emoji">{initialOf(M.name)}</span>}</div>
               {av&&!isPetCard&&<button className="yl-lost-editlink yl-noprint" onClick={()=>setEcardHidePhoto(h=>!h)}>{t(ecardHidePhoto?"ecard.showPhoto":"ecard.hidePhoto")}</button>}
               {activeMember&&(()=>{const pp=(activeMember.posterPhotos||[]).filter(pid=>photos[pid]);return pp.length>0&&<div className="yl-lost-photos">{pp.map(pid=><span key={pid} className="yl-lost-photo2"><img src={photos[pid]} alt=""/><button className="yl-lost-photodel yl-noprint" onClick={()=>removePosterPhoto(activeMember.id,pid)} aria-label={t("a11y.delete")}>×</button></span>)}</div>;})()}
               {activeMember&&<label className="yl-lost-addphoto yl-noprint"><Icon name="camera" size={14}/> {t("common.addPhotoMax4")}<input type="file" accept="image/*" style={{display:"none"}} onChange={e=>addPosterPhoto(activeMember.id,e)}/></label>}
@@ -11693,7 +11698,7 @@ function App(){
           <div className="yl-modal" onClick={e=>e.stopPropagation()}>
             <h3 className="yl-modal-title"><Icon name="alert" size={18}/> {t("rec.lostPoster")}</h3>
             <p className="yl-modal-body">{t("lost.guideBody")}</p>
-            <div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setLostGuideId(null)}>{t("common.close")}</button><button className="yl-addbtn modal" onClick={()=>{setLostGuideId(null);openCardScreen(gm);}}>💳 {t("lost.editOnCard")}</button></div>
+            <div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setLostGuideId(null)}>{t("common.close")}</button><button className="yl-addbtn modal" onClick={()=>{setLostGuideId(null);openCardScreen(gm);}}>{t("lost.editOnCard")}</button></div>
           </div>
         </div>
       );})()}
@@ -11730,7 +11735,7 @@ function App(){
               <p className="yl-lost-head">{isDog?t("lost.headDog"):t("lost.headOther")}</p>
               {gallery.length>0
                 ? <div className={"yl-lost-gallery n"+Math.min(gallery.length,4)}>{gallery.map(g=><span key={g.pid} className="yl-lost-gphoto"><img src={g.src} alt=""/></span>)}</div>
-                : <div className="yl-lost-photo"><span className="yl-lost-emoji">{m.emoji||(petEmojisFor(m.species)[0])}</span></div>}
+                : <div className="yl-lost-photo"><span className="yl-lost-emoji">{initialOf(m.name)}</span></div>}
               <p className="yl-lost-name">{m.name}{m.nickname?`（${m.nickname}）`:""}</p>
               {featRows.length>0&&<ul className="yl-lost-featlist">{featRows.map((f,i)=><li key={i} className="yl-lost-featitem"><span className="yl-lost-featic"><Icon name={f.ic} size={16}/></span><span className="yl-lost-featlabel">{f.label}</span><span className="yl-lost-featval">{f.value}</span></li>)}</ul>}
               {(li.place||li.when)&&<div className="yl-lost-sighting">
@@ -11749,22 +11754,22 @@ function App(){
                 {notes.map(c=><p key={c.id}><b>{c.title}</b> {c.body}</p>)}
                 {noteText&&<p>{noteText}</p>}
               </div>}
-              <div className="yl-lost-plea"><span className="yl-lost-plea-mark" aria-hidden="true">⚠️</span><span className="yl-lost-plea-txt">{pleaTextOf(m)}</span></div>
+              <div className="yl-lost-plea"><span className="yl-lost-plea-mark" aria-hidden="true"><Icon name="alert" size={16}/></span><span className="yl-lost-plea-txt">{pleaTextOf(m)}</span></div>
               <div className="yl-lost-contact">
                 <p className="yl-lost-clabel">{t("lost.contactPlea")}</p>
                 {ownerName&&<p className="yl-lost-cnum">{t("lost.ownerNameLine",{name:ownerName})}</p>}
                 {contacts.map(c=>isPhoneLike(c.body)
-                  ? <a key={c.id} className="yl-lost-telbtn" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>{c.title&&<span className="yl-lost-tellabel">{c.title}</span>}<span className="yl-lost-telrow"><span className="yl-lost-telic" aria-hidden="true">📞</span><span className="yl-lost-telnum">{fmtJPPhone(c.body)}</span></span></a>
+                  ? <a key={c.id} className="yl-lost-telbtn" href={`tel:${(c.body||"").replace(/[^0-9]/g,"")}`}>{c.title&&<span className="yl-lost-tellabel">{c.title}</span>}<span className="yl-lost-telrow"><span className="yl-lost-telic" aria-hidden="true"><Icon name="phone" size={16}/></span><span className="yl-lost-telnum">{fmtJPPhone(c.body)}</span></span></a>
                   : <p key={c.id} className="yl-lost-cnum">{c.title}：{c.body}</p>
                 )}
                 {snsRows.map((s,i)=>(<p key={"sns"+i} className="yl-lost-cnum">{lostSnsLabel(s.kind)}：{s.text}</p>))}
                 {!contacts.length&&!ownerName&&!snsRows.length&&<p className="yl-lost-cnum yl-noprint" style={{color:"var(--placeholder)"}}>{t("lost.contactEmpty")}</p>}
               </div>
-              <p className="yl-lost-foot"><span className="yl-lost-foot-note">{t("lost.footNote")}</span><span className="yl-lost-foot-meta">🐾 {t("brand.footer")} · {posterHost||BRAND_HOST}{stamp?" · "+stamp:""}</span></p>
+              <p className="yl-lost-foot"><span className="yl-lost-foot-note">{t("lost.footNote")}</span><span className="yl-lost-foot-meta">{t("brand.footer")} · {posterHost||BRAND_HOST}{stamp?" · "+stamp:""}</span></p>
             </div>
             <div className="yl-lostflow-after yl-noprint">
               <p className="yl-lostflow-afterttl">{t("lost.afterTitle")}</p>
-              <button className="yl-lost-editlink" onClick={()=>{setLostOpen(false);openCardScreen(m);}}>💳 {t("lost.editOnCard")}</button>
+              <button className="yl-lost-editlink" onClick={()=>{setLostOpen(false);openCardScreen(m);}}>{t("lost.editOnCard")}</button>
               <label className="yl-lost-foundtoggle"><input type="checkbox" checked={found} onChange={e=>setLostField(m.id,{found:e.target.checked})}/> {t("lost.foundToggle")}</label>
               <p className="yl-lost-privacy"><Icon name="shield" size={12}/> {t("lost.privacy")}</p>
               {canManageMember(m)&&<div className="yl-lost-web">
@@ -11773,7 +11778,7 @@ function App(){
                   ? <p className="yl-lost-privacy">{t("lost.webNeedSignIn")}</p>
                   : !m.lostPosterPublic
                     ? <><p className="yl-lost-privacy">{t("lost.webDesc")}</p><button className="yl-addbtn modal" disabled={lostPosterBusy} onClick={()=>publishLostPoster(m)}>{t("lost.webPublish")}</button></>
-                    : <><p className="yl-lost-web-state">✅ {t("lost.webPublished")}</p>
+                    : <><p className="yl-lost-web-state"><Icon name="check" size={14}/> {t("lost.webPublished")}</p>
                         <p className="yl-lost-web-link">{lostPosterLink(m.lostPosterId)}</p>
                         <div className="yl-lost-web-qr"><QrCodeSvg text={lostPosterLink(m.lostPosterId)} px={150}/></div>
                         <p className="yl-lost-privacy">{t("lost.webQrNote")} {t("lost.webAutoUpdate")}</p>
@@ -11826,7 +11831,7 @@ function App(){
             {has("appetite")&&<div className="yl-diary-row"><span className="yl-diary-label">{t("diary.appetite")}</span><span className="yl-diary-chips">{(diaryTypeOf(tab)==="baby"?DIARY_APPETITE_BABY:DIARY_APPETITE).map(c=><button key={c.key} className={"yl-diary-chip"+(diaryDraft.appetite===c.key?" on":"")} onClick={()=>setDiary({appetite:diaryDraft.appetite===c.key?"":c.key})}><Icon name="utensils" size={15}/> {lblOf(c)}</button>)}</span></div>}
             {has("poop")&&<div className="yl-diary-row"><span className="yl-diary-label">{t("diary.poop")}</span><span className="yl-diary-chips">{(diaryTypeOf(tab)==="baby"?DIARY_POOP_BABY:DIARY_POOP).map(c=><button key={c.key} className={"yl-diary-chip"+(diaryDraft.poop===c.key?" on":"")} onClick={()=>setDiary({poop:diaryDraft.poop===c.key?"":c.key})}><Icon name={POOP_DIARY_ICON[c.key]} size={15}/> {lblOf(c)}</button>)}</span></div>}
             {has("sleep")&&<div className={"yl-diary-row"+(sleepHl?" hl":"")} id="yl-diary-sleep-row"><span className="yl-diary-label">{t("diary.sleep")}</span><span className="yl-diary-chips">{(diaryTypeOf(tab)==="adult"||diaryTypeOf(tab)==="senior"?["6","7","8"]:diaryTypeOf(tab)==="child"?["9","10","11"]:diaryTypeOf(tab)==="baby"?["12","13","14"]:["9","10","11","12"]).map(h=><button key={h} className={"yl-diary-chip"+(diaryDraft.sleep===h?" on":"")} onClick={()=>setDiary({sleep:diaryDraft.sleep===h?"":h})}><Icon name="moon" size={15}/> {t("diary.hours",{h})}</button>)}<span className={"yl-diary-sleepnum"+(diaryDraft.sleep&&(diaryTypeOf(tab)==="adult"||diaryTypeOf(tab)==="senior"?["6","7","8"]:diaryTypeOf(tab)==="child"?["9","10","11"]:diaryTypeOf(tab)==="baby"?["12","13","14"]:["9","10","11","12"]).indexOf(String(diaryDraft.sleep))<0?" on":"")}><input type="number" inputMode="numeric" min="0" max="24" className="yl-health-num" value={diaryDraft.sleep} onChange={e=>setDiary({sleep:e.target.value})} placeholder={t("diary.hoursPh")}/>{t("diary.hoursSuffix")}</span></span></div>}
-            {has("exercise")&&<div className="yl-diary-row"><span className="yl-diary-label">{t("diary.exercise")}</span><span className="yl-diary-chips">{exerciseActsFor(diaryTypeOf(tab)).map(a=><button key={a.key} className={"yl-diary-chip"+(diaryDraft.exAct===a.key?" on":"")} onClick={()=>setDiary({exAct:diaryDraft.exAct===a.key?"":a.key})}>{a.emoji} {lblOf(a)}</button>)}{diaryDraft.exAct&&<span className="yl-diary-sleepnum"><input type="number" inputMode="numeric" min="0" max="600" className="yl-health-num" value={diaryDraft.exMin} onChange={e=>setDiary({exMin:e.target.value})} placeholder={t("diary.minPh")}/>{t("diary.minSuffix")}</span>}{diaryDraft.exAct==="other"&&<span className="yl-diary-sleepnum"><input type="text" className="yl-health-num" style={{width:150,textAlign:"left"}} value={diaryDraft.exName} onChange={e=>setDiary({exName:e.target.value})} placeholder={t("diary.exNamePh")}/></span>}</span></div>}
+            {has("exercise")&&<div className="yl-diary-row"><span className="yl-diary-label">{t("diary.exercise")}</span><span className="yl-diary-chips">{exerciseActsFor(diaryTypeOf(tab)).map(a=><button key={a.key} className={"yl-diary-chip"+(diaryDraft.exAct===a.key?" on":"")} onClick={()=>setDiary({exAct:diaryDraft.exAct===a.key?"":a.key})}><EmojiIcon emoji={a.emoji} size={15}/> {lblOf(a)}</button>)}{diaryDraft.exAct&&<span className="yl-diary-sleepnum"><input type="number" inputMode="numeric" min="0" max="600" className="yl-health-num" value={diaryDraft.exMin} onChange={e=>setDiary({exMin:e.target.value})} placeholder={t("diary.minPh")}/>{t("diary.minSuffix")}</span>}{diaryDraft.exAct==="other"&&<span className="yl-diary-sleepnum"><input type="text" className="yl-health-num" style={{width:150,textAlign:"left"}} value={diaryDraft.exName} onChange={e=>setDiary({exName:e.target.value})} placeholder={t("diary.exNamePh")}/></span>}</span></div>}
             {(has("walk")||has("hospital"))&&<div className="yl-diary-row"><span className="yl-diary-label">{has("hospital")?t("diary.clinicRow"):t("diary.other")}</span><span className="yl-diary-chips">{has("walk")&&<button className={"yl-diary-chip"+(diaryDraft.walk?" on":"")} onClick={()=>setDiary({walk:!diaryDraft.walk})}><Icon name="paw" size={15}/> {t("diary.walk")}</button>}{has("hospital")&&<button className={"yl-diary-chip"+(diaryDraft.hospital?" on":"")} onClick={()=>setDiary({hospital:!diaryDraft.hospital})}><Icon name="activity" size={15}/> {t("diary.hospital")}</button>}{has("hospital")&&diaryTypeOf(tab)!=="pet"&&<button className={"yl-diary-chip"+(diaryDraft.vaccine?" on":"")} onClick={()=>setDiary({vaccine:!diaryDraft.vaccine})}><Icon name="syringe" size={15}/> {t("diary.vaccinated")}</button>}</span></div>}
             {symList.length>0&&(()=>{const selSym=diaryDraft.symptoms||[];const headSym=selSym.filter(s=>symList.includes(s));const visSym=symOpen?symList:[...headSym,...symList.filter(s=>!headSym.includes(s)).slice(0,3)];return(<div className="yl-diary-row"><span className="yl-diary-label">{t("diary.symptoms")}</span><span className="yl-diary-chips">{visSym.map(sk=>{const s=SYMPTOMS[sk];return s&&<button key={sk} className={"yl-diary-chip"+(selSym.includes(sk)?" on sym":"")} onClick={()=>toggleSymptom(sk)}><Icon name={symIcon(sk)} size={15}/> {lblOf(s)}</button>;})}{(symOpen||visSym.length<symList.length)&&<button className="yl-diary-chip" onClick={()=>setSymOpen(o=>!o)} aria-expanded={symOpen}>{t("diary.moreSymptoms")} {symOpen?"▲":"▼"}</button>}</span></div>);})()}
             {diaryTypeOf(tab)==="adult"&&(tab==="me"||((members.find(x=>x.id===tab)||{}).gender||null)!=="boy")&&(()=>{const periodSel=(diaryDraft.symptoms||[]).includes("period");return(<div className="yl-diary-row"><span className="yl-diary-label">{t("diary.periodRow")}</span><span className="yl-diary-chips"><button className={"yl-diary-chip"+(periodSel?" on sym":"")} onClick={()=>toggleSymptom("period")}><Icon name="heart" size={15}/> {t("diary.periodRow")}</button></span></div>);})()}
@@ -11847,7 +11852,7 @@ function App(){
         <div className="yl-overlay" onClick={()=>setInputSheet(null)}>
           <div className="yl-modal edit" onClick={e=>e.stopPropagation()}>
             <h3 className="yl-modal-title">{t("exp.addTitle")}</h3>
-            <div className="yl-exp-input"><span className="yl-exp-amt"><span className="yl-exp-yen">¥</span><input type="number" inputMode="numeric" className="yl-health-num" value={expAmount} onChange={e=>setExpAmount(e.target.value)} placeholder={t("common.amount")}/></span><select className="yl-select" value={expenseCatsFor(curKind,activeMember?activeMember.personType:null).some(c=>c.key===expCat)?expCat:expenseCatsFor(curKind,activeMember?activeMember.personType:null)[0].key} onChange={e=>setExpCat(e.target.value)}>{expenseCatsFor(curKind,activeMember?activeMember.personType:null).map(c=><option key={c.key} value={c.key}>{c.emoji} {expCatLabel(c)}</option>)}</select></div>
+            <div className="yl-exp-input"><span className="yl-exp-amt"><span className="yl-exp-yen">¥</span><input type="number" inputMode="numeric" className="yl-health-num" value={expAmount} onChange={e=>setExpAmount(e.target.value)} placeholder={t("common.amount")}/></span><select className="yl-select" value={expenseCatsFor(curKind,activeMember?activeMember.personType:null).some(c=>c.key===expCat)?expCat:expenseCatsFor(curKind,activeMember?activeMember.personType:null)[0].key} onChange={e=>setExpCat(e.target.value)}>{expenseCatsFor(curKind,activeMember?activeMember.personType:null).map(c=><option key={c.key} value={c.key}>{expCatLabel(c)}</option>)}</select></div>
             <textarea className="yl-input sm yl-detail-memo" style={{width:"100%",boxSizing:"border-box",marginTop:6}} value={expNote} onChange={e=>setExpNote(e.target.value)} placeholder={t("exp.notePh")} rows={2}/>
             <p className="yl-foot" style={{margin:"8px 0 0",textAlign:"left"}}>{t("exp.addHint")}</p>
             <button className="yl-addbtn" style={{width:"100%",padding:"13px",marginTop:8}} onClick={saveExpense}>{t("exp.addTitle")}</button>
@@ -11867,7 +11872,7 @@ function App(){
               <input className="yl-input sm" value={belongDraft} onChange={e=>setBelongDraft(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addBelonging()} placeholder={isPet?t("belong.addPhPet"):pt==="baby"?t("belong.addPhBaby"):pt==="senior"?t("belong.addPhSenior"):t("belong.addPh")}/>
               <button className="yl-addbtn sm" onClick={()=>{if(belongScope!==effScope)setBelongScope(effScope);addBelonging();}}>{t("common.add")}</button>
             </div>
-            <div className="yl-belong-presets"><span className="yl-med-optlabel">{t("belong.presets")}</span>{belongPresetsFor(activeMember).map(pz=><button key={pz.title} className="yl-diary-chip" onClick={()=>setBelongDraft(pz.title)}>{pz.emoji} {pz.title}</button>)}</div>
+            <div className="yl-belong-presets"><span className="yl-med-optlabel">{t("belong.presets")}</span>{belongPresetsFor(activeMember).map(pz=><button key={pz.title} className="yl-diary-chip" onClick={()=>setBelongDraft(pz.title)}><EmojiIcon emoji={pz.emoji} size={15}/> {pz.title}</button>)}</div>
             </>);})()}
             <div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setInputSheet(null)}>{t("common.close")}</button></div>
           </div>
@@ -11877,7 +11882,7 @@ function App(){
         <div className="yl-help-ov" onClick={()=>setFoodCalc(null)}>
           <div className="yl-help-page" onClick={e=>e.stopPropagation()}>
             <div className="yl-help-head"><h2 className="yl-help-title"><Icon name="scale" size={18}/> {t("calc.foodTitle")}</h2><button className="yl-help-close" onClick={()=>setFoodCalc(null)} aria-label={t("common.close")}>×</button></div>
-            <p className="yl-set-desc" style={{background:"#FBEEE2",color:"#8A5A3A",borderRadius:10,padding:"8px 10px"}}>⚠ <strong>{t("calc.warnRefB")}</strong>{t("calc.warnRefRest")}</p>
+            <p className="yl-set-desc" style={{background:"#FBEEE2",color:"#8A5A3A",borderRadius:10,padding:"8px 10px"}}><strong>{t("calc.warnRefB")}</strong>{t("calc.warnRefRest")}</p>
             <div className="yl-opt" style={{marginTop:12,width:"100%"}}>{t("calc.species")}<span className="yl-seg-mini">{[{k:"dog",lk:"tox.dog"},{k:"cat",lk:"tox.cat"}].map(o=><button key={o.k} className={"yl-seg-mini-btn"+(foodCalc.species===o.k?" on":"")} onClick={()=>setFoodCalc(f=>({...f,species:o.k,stage:""}))}>{t(o.lk)}</button>)}</span></div>
             <div className="yl-opt" style={{marginTop:10,width:"100%"}}>{t("calc.bw")}<div className="yl-food-amtrow"><input type="number" inputMode="decimal" className="yl-health-num" value={foodCalc.bw} onChange={e=>setFoodCalc(f=>({...f,bw:e.target.value}))} placeholder={t("ph.weight")}/><span className="yl-food-unit">kg</span></div></div>
             <label className="yl-opt" style={{marginTop:10,width:"100%"}}>{t("calc.stage")}<select className="yl-input sm" style={{marginTop:4}} value={foodCalc.stage} onChange={e=>setFoodCalc(f=>({...f,stage:e.target.value}))}><option value="">{t("calc.stageSelect")}</option>{stages.map(s=><option key={s.k} value={s.k}>{lOf(s)}{t("calc.factorSuffix",{f:s.f})}</option>)}</select></label>
@@ -12000,7 +12005,7 @@ function App(){
           <div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setProfilePrompt(null)}>{t("home.later")}</button><button className="yl-addbtn modal" onClick={()=>{const mm=members.find(x=>x.id===profilePrompt);setProfilePrompt(null);startMemberEdit(mm);}}>{t("prof.promptBtn")}</button></div>
         </div></div>
       );})()}
-      {cbOffer&&<div className="yl-overlay" onClick={()=>setCbOffer(null)}><div className="yl-modal" onClick={e=>e.stopPropagation()}><div className="yl-modal-emoji">☁️</div><h3 className="yl-modal-title">{t(cbOffer.auto?"cb.foundTitle":"cb.restoreTitle")}</h3><p className="yl-modal-body">{t(cbOffer.auto?"cb.foundBody":"cb.restoreBody",{date:fmtBackupDate(cbOffer.updatedAt)})}</p>{!cbOffer.auto&&<div className="yl-typecheck"><p className="yl-typecheck-hint">{t("type.delHint",{word:t("type.word")})}</p><IMEInput className="yl-input yl-typecheck-input" value={cbWord} onChange={setCbWord} placeholder={t("type.word")}/></div>}<div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setCbOffer(null)}>{t("common.cancel")}</button><button className="yl-btn-primary" disabled={!cbOffer.auto&&cbWord.trim()!==t("type.word")} onClick={applyCloudRestore}>{t("cb.doRestore")}</button></div></div></div>}
+      {cbOffer&&<div className="yl-overlay" onClick={()=>setCbOffer(null)}><div className="yl-modal" onClick={e=>e.stopPropagation()}><div className="yl-modal-emoji"><Icon name="cloudrain" size={26}/></div><h3 className="yl-modal-title">{t(cbOffer.auto?"cb.foundTitle":"cb.restoreTitle")}</h3><p className="yl-modal-body">{t(cbOffer.auto?"cb.foundBody":"cb.restoreBody",{date:fmtBackupDate(cbOffer.updatedAt)})}</p>{!cbOffer.auto&&<div className="yl-typecheck"><p className="yl-typecheck-hint">{t("type.delHint",{word:t("type.word")})}</p><IMEInput className="yl-input yl-typecheck-input" value={cbWord} onChange={setCbWord} placeholder={t("type.word")}/></div>}<div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setCbOffer(null)}>{t("common.cancel")}</button><button className="yl-btn-primary" disabled={!cbOffer.auto&&cbWord.trim()!==t("type.word")} onClick={applyCloudRestore}>{t("cb.doRestore")}</button></div></div></div>}
       {confirmReset&&<div className="yl-overlay" onClick={()=>setConfirmReset(false)}><div className="yl-modal" onClick={e=>e.stopPropagation()}><div className="yl-modal-emoji"><Icon name="alert" size={30}/></div><h3 className="yl-modal-title">{t(sampleMode?"reset.sampleTitle":"reset.title")}</h3><p className="yl-modal-body">{t(sampleMode?"reset.sampleBody":"reset.body")}</p>{!sampleMode&&<div className="yl-typecheck"><p className="yl-typecheck-hint">{t("type.delHint",{word:t("type.word")})}</p><IMEInput className="yl-input yl-typecheck-input" value={resetWord} onChange={setResetWord} placeholder={t("type.word")}/></div>}<div className="yl-modal-btns"><button className="yl-modal-cancel" onClick={()=>setConfirmReset(false)}>{t("common.cancel")}</button><button className="yl-modal-del" disabled={!sampleMode&&resetWord.trim()!==t("type.word")} onClick={()=>{setConfirmReset(false);resetApp(sampleMode?1:0);}}>{t(sampleMode?"reset.sampleBtn":"reset.btn")}</button></div></div></div>}
       {calPicker&&(()=>{
         const it=calPicker.item;
@@ -12013,7 +12018,7 @@ function App(){
           <div className="yl-overlay" onClick={()=>setCalPicker(null)}>
             <div className="yl-modal cal-picker" onClick={e=>e.stopPropagation()}>
               <h3 className="yl-modal-title"><Icon name="calendar" size={18}/> {t("cal.addTitle")}</h3>
-              {it?<p className="yl-cal-picker-sub">{it.emoji} {it.title}</p>:<p className="yl-cal-picker-sub">{t("cal.exportAllSub")}</p>}
+              {it?<p className="yl-cal-picker-sub"><EmojiIcon emoji={it.emoji} size={15}/> {it.title}</p>:<p className="yl-cal-picker-sub">{t("cal.exportAllSub")}</p>}
               <button className="yl-cal-choice-btn apple" onClick={()=>{shareOrDownloadIcal(icsContent,icsName);setCalPicker(null);}}>
                 <Icon name="calendar" size={18}/> {it?t("cal.apple"):t("cal.appleAll")}
               </button>
@@ -12039,7 +12044,7 @@ function App(){
             <div className="yl-batch-pets">{dogs.map(m=>{const on=walkPick.sel.includes(m.id);return(<button key={m.id} className={"yl-batch-pet"+(on?" on":"")} onClick={()=>setWalkPick(pv=>({...pv,sel:on?pv.sel.filter(x=>x!==m.id):[...pv.sel,m.id]}))}>{avatarNode(m,"xs")}<span className="yl-batch-petname">{m.name}</span>{on&&<span className="yl-batch-check">✓</span>}</button>);})}</div>
             <div className="yl-modal-btns">
               <button className="yl-modal-cancel" onClick={()=>setWalkPick(null)}>{t("common.cancel")}</button>
-              <button className="yl-addbtn modal" disabled={walkPick.sel.length===0} onClick={confirmWalkPick}>🚶 {t("walk.goBtn")}</button>
+              <button className="yl-addbtn modal" disabled={walkPick.sel.length===0} onClick={confirmWalkPick}>{t("walk.goBtn")}</button>
             </div>
           </div>
         </div>);})()}
@@ -12047,7 +12052,7 @@ function App(){
         <div className="yl-overlay" onClick={()=>setQuickAdd(null)}>
           <div className="yl-modal quickadd" onClick={e=>e.stopPropagation()}>
             <div className="yl-quickadd-head">
-              <span className="yl-quickadd-ico">{quickAdd.emoji}</span>
+              <span className="yl-quickadd-ico"><EmojiIcon emoji={quickAdd.emoji} size={18}/></span>
               <div>
                 <p className="yl-quickadd-name">{quickAdd.title}</p>
                 {quickAdd.lastDate&&<p className="yl-quickadd-prev">{t("qa.lastTime",{date:fmtDate(quickAdd.lastDate)})}</p>}
@@ -12072,7 +12077,7 @@ function App(){
         <div className="yl-overlay" onClick={()=>setRoutineEdit(null)}>
           <div className="yl-modal edit routine" onClick={e=>e.stopPropagation()}>
             <h3 className="yl-modal-title">{routineEdit.id?t("routine.editTitle"):t("routine.addTitle")}</h3>
-            <div className="yl-routine-emojirow">{(ROUTINE_EMOJIS[normKind(routineEdit.space==="me"?"me":(members.find(m=>m.id===routineEdit.space)||{}).kind)]).map(e=><button key={e} className={"yl-emoji"+(routineEdit.emoji===e?" on":"")} onClick={()=>setRoutineEdit(p=>{const kind=normKind(p.space==="me"?"me":(members.find(m=>m.id===p.space)||{}).kind);const nt=presetTitleFollow(p.title,routineEmojiTitle(kind,p.emoji),routineEmojiTitle(kind,e));return{...p,emoji:e,title:nt};})}>{e}</button>)}</div>
+            <div className="yl-routine-emojirow">{(ROUTINE_EMOJIS[normKind(routineEdit.space==="me"?"me":(members.find(m=>m.id===routineEdit.space)||{}).kind)]).map(e=><button key={e} className={"yl-emoji"+(routineEdit.emoji===e?" on":"")} onClick={()=>setRoutineEdit(p=>{const kind=normKind(p.space==="me"?"me":(members.find(m=>m.id===p.space)||{}).kind);const nt=presetTitleFollow(p.title,routineEmojiTitle(kind,p.emoji),routineEmojiTitle(kind,e));return{...p,emoji:e,title:nt};})}><EmojiIcon emoji={e} size={19}/></button>)}</div>
             <input className="yl-input" value={routineEdit.title} onChange={e=>setRoutineEdit(p=>({...p,title:e.target.value}))} onKeyDown={e=>e.key==="Enter"&&saveRoutine()} placeholder={(routineEdit.space==="me"||(members.find(m=>m.id===routineEdit.space)||{}).kind==="person")?t("rec.routinePhPerson"):t("rec.routinePh")}/>
             <div className="yl-optrow"><label className="yl-opt">{t("life.time")}<TimeInput value={routineEdit.time} onChange={t=>setRoutineEdit(p=>({...p,time:t}))}/></label><label className="yl-opt">{t("life.repeat")}<select className="yl-select" value={routineEdit.repeat||"daily"} onChange={e=>{const v=e.target.value;setRoutineEdit(p=>({...p,repeat:v,repeatDays:v==="weekly"&&(!p.repeatDays||!p.repeatDays.length)?[dowOf(todayIso)]:p.repeatDays}));}}>{["daily","weekly"].map(k=><option key={k} value={k}>{t("repeat."+k)}</option>)}</select></label></div>
             {renderRepeatDays(routineEdit.repeat||"daily",routineEdit.repeatDays||null,v=>setRoutineEdit(p=>({...p,repeatDays:v})),todayIso)}
@@ -12089,7 +12094,7 @@ function App(){
         <div className="yl-overlay" onClick={()=>setSupplyEdit(null)}>
           <div className="yl-modal edit routine" onClick={e=>e.stopPropagation()}>
             <h3 className="yl-modal-title">{supplyEdit.id?t("supply.editTitle"):t("supply.addTitle")}</h3>
-            <div style={{marginBottom:12}}><button type="button" className="yl-emoji-current" onClick={()=>setSupplyEmojiOpen(o=>!o)} aria-expanded={supplyEmojiOpen}>{supplyEdit.emoji}<span className="yl-colorpick-caret">{supplyEmojiOpen?"▲":"▼"}</span></button>{supplyEmojiOpen&&<div className="yl-emoji-grid" style={{marginTop:8}}>{supplyEmojisFor(supplyEdit.space==="me"?"me":normKind((members.find(m=>m.id===supplyEdit.space)||{}).kind)).map(e=><button key={e} type="button" className={"yl-emoji-pick"+(supplyEdit.emoji===e?" on":"")} onClick={()=>{setSupplyEdit(p=>{const mem=p.space==="me"?null:(members.find(m=>m.id===p.space)||{});const kind=normKind(p.space==="me"?"me":(mem||{}).kind);const tpls=supplyTemplatesFor(kind,mem?mem.personType:null);const nt=presetTitleFollow(p.title,presetTitleForEmoji(tpls,p.emoji),presetTitleForEmoji(tpls,e));return{...p,emoji:e,title:nt};});setSupplyEmojiOpen(false);}}>{e}</button>)}</div>}</div>
+            <div style={{marginBottom:12}}><button type="button" className="yl-emoji-current" onClick={()=>setSupplyEmojiOpen(o=>!o)} aria-expanded={supplyEmojiOpen}><EmojiIcon emoji={supplyEdit.emoji} size={18}/><span className="yl-colorpick-caret">{supplyEmojiOpen?"▲":"▼"}</span></button>{supplyEmojiOpen&&<div className="yl-emoji-grid" style={{marginTop:8}}>{supplyEmojisFor(supplyEdit.space==="me"?"me":normKind((members.find(m=>m.id===supplyEdit.space)||{}).kind)).map(e=><button key={e} type="button" className={"yl-emoji-pick"+(supplyEdit.emoji===e?" on":"")} onClick={()=>{setSupplyEdit(p=>{const mem=p.space==="me"?null:(members.find(m=>m.id===p.space)||{});const kind=normKind(p.space==="me"?"me":(mem||{}).kind);const tpls=supplyTemplatesFor(kind,mem?mem.personType:null);const nt=presetTitleFollow(p.title,presetTitleForEmoji(tpls,p.emoji),presetTitleForEmoji(tpls,e));return{...p,emoji:e,title:nt};});setSupplyEmojiOpen(false);}}><EmojiIcon emoji={e} size={19}/></button>)}</div>}</div>
             <input className="yl-input" value={supplyEdit.title} onChange={e=>setSupplyEdit(p=>({...p,title:e.target.value}))} onKeyDown={e=>e.key==="Enter"&&saveSupply()} placeholder={supplyNamePhOf(supplyEdit.space)}/>
             <div className="yl-optrow">
               <label className="yl-opt">{t("supply.lastBought")}<input type="date" className="yl-date" value={supplyEdit.lastBought} onChange={e=>setSupplyEdit(p=>({...p,lastBought:e.target.value}))}/></label>
@@ -12147,10 +12152,10 @@ class RootBoundary extends Component {
     return (
       <div style={{minHeight:"100vh",display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"28px 16px",background:"#FBF7F2",fontFamily:'"Quicksand",system-ui,-apple-system,sans-serif',color:"#4A3F55"}}>
         <div style={{maxWidth:360,width:"100%",textAlign:"center"}}>
-          <div style={{fontSize:40,marginBottom:8}}>🐾</div>
+          <div style={{fontSize:40,marginBottom:8}}><Icon name="paw" size={26}/></div>
           <h1 style={{fontSize:20,fontWeight:800,margin:"0 0 8px"}}>{m.title}</h1>
           <p style={{fontSize:13.5,lineHeight:1.7,margin:"0 0 10px",color:"#7A6E86",textAlign:"left"}}>{m.body}</p>
-          <button style={{...btn,background:"#7BB582",color:"#fff",marginTop:0}} onClick={backup}>💾 {m.backup}</button>
+          <button style={{...btn,background:"#7BB582",color:"#fff",marginTop:0}} onClick={backup}>{m.backup}</button>
           <button style={{...btn,background:"#E39A5C",color:"#fff"}} onClick={reload}>{m.reload}</button>
           <button style={{...btn,background:"#EFE7DE",color:"#7A6E86"}} onClick={reset}>{m.reset}</button>
           <details style={{marginTop:14,textAlign:"left"}}>
