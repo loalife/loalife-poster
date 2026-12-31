@@ -119,6 +119,13 @@ const Confetti=({fire})=>{
   if(!pieces.length)return null;
   return <div className="yl-confetti" aria-hidden="true">{pieces.map(p=><span key={p.id} className="yl-confetti-piece" style={{left:p.left+"%",width:p.size,height:p.size*(p.round?1:0.45),background:p.color,borderRadius:p.round?"50%":"2px",animationDelay:p.delay+"s",animationDuration:p.dur+"s",transform:`rotate(${p.rot}deg)`}}/>)}</div>;
 };
+// 説明文は畳んでおき、必要な時だけ開く（文字を減らすための共通部品）
+const Fold=({title,children})=>(
+  <details className="yl-fold">
+    <summary className="yl-fold-sum">{title}<span className="yl-fold-caret">▼</span></summary>
+    <div className="yl-fold-body">{children}</div>
+  </details>
+);
 // ===== 今日の一句：その日の記録から川柳（他言語は一言日記）を自動生成 =====
 const seededRand=(seed)=>{let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>{s=s*16807%2147483647;return(s-1)/2147483646;};};
 const dayFacts=(items,dateIso)=>{
@@ -3933,7 +3940,6 @@ function App(){
   const[confirmDiscardCard,setConfirmDiscardCard]=useState(false); // 名刺画面の破棄確認
   const[secDetailOpen,setSecDetailOpen]=useState(false); // プロフィール編集「詳しい情報」セクション
   const[secRainbowOpen,setSecRainbowOpen]=useState(false); // プロフィール編集「虹の橋」セクション
-  const[secDangerOpen,setSecDangerOpen]=useState(false); // プロフィール編集「危険ゾーン」セクション
   const[colorPickOpen,setColorPickOpen]=useState(false); // プロフィール編集：カレンダーの色ピッカー
   const[meEmojiOpen,setMeEmojiOpen]=useState(false); // わたし設定：絵文字グリッドの開閉
   const[meColorOpen,setMeColorOpen]=useState(false); // わたし設定：色パレットの開閉
@@ -6638,7 +6644,7 @@ function App(){
   const cardSnapOf=(m)=>{const ci=cardLostInitOf(m);return JSON.stringify({p:m.personality||"",s:m.skills||"",f:m.favSnack||"",c:m.caution||"",ig:m.instagram||"",tt:m.tiktok||"",yt:m.youtube||"",cp:m.cardPhoto||"",cp2:(Array.isArray(m.cardPhotos)?m.cardPhotos:[]).join(","),vd:m.cardVideo||"",lo:!!m.cardLost,lc:m.cardLostContact||"",ln:ci.note,lp:ci.place,lpn:ci.placeNote,lw:ci.when,ls:ci.situation,lpl:ci.plea,lco:ci.collar,lsn:(Array.isArray(m.cardLostSns)?m.cardLostSns.filter(k=>LOST_SNS_KINDS.indexOf(k)>=0):[]).join(","),low:ci.owner||meName||"",sp:m.showPersonality!==false,ss:m.showSkills!==false,sf:m.showFavSnack!==false,sc:m.showCaution!==false,sn:m.showSns!==false});};
   const cardFormSnap=()=>JSON.stringify({p:editPersonality,s:editSkills,f:editFavSnack,c:editCaution,ig:editInstagram,tt:editTiktok,yt:editYoutube,cp:editCardPhoto,cp2:editCardPhotos.join(","),vd:editCardVideo,lo:editCardLost,lc:editCardLostContact,ln:editCardLostNote,lp:editCardLostPlace,lpn:editCardLostPlaceNote,lw:editCardLostWhen,ls:editCardLostSituation,lpl:editCardLostPlea,lco:editCardLostCollar,lsn:editCardLostSns.join(","),low:editCardLostOwner,sp:editShowPersonality,ss:editShowSkills,sf:editShowFavSnack,sc:editShowCaution,sn:editShowSns});
   // プロフィール編集を開いたら、破棄確認の基準と比較できるようスナップショットを取り、セクションは初期状態（基本だけ開く）に戻す。
-  useEffect(()=>{if(!editingId)return;const m=members.find(x=>x.id===editingId);if(m)setEditSnap(profSnapOf(m));setSecDetailOpen(false);setSecRainbowOpen(false);setSecDangerOpen(false);setColorPickOpen(false);
+  useEffect(()=>{if(!editingId)return;const m=members.find(x=>x.id===editingId);if(m)setEditSnap(profSnapOf(m));setSecDetailOpen(false);setSecRainbowOpen(false);setColorPickOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[editingId]);
   // 名刺画面を開いたら、破棄確認用のスナップショットを取る。
@@ -8474,7 +8480,7 @@ function App(){
           <div className="yl-modal share" onClick={e=>e.stopPropagation()}>
             <h3 className="yl-modal-title"><Icon name="users" size={18}/> {t("share.title")}</h3>
             {pendingJoin&&(<div className="yl-invite-box"><p className="yl-invite-label">{t("share.inviteArrived")}</p><p className="yl-share-desc" style={{textAlign:"left"}}>{t("share.inviteWhat")}</p><p className="yl-invite-code">{pendingJoin}</p><p className="yl-share-desc" style={{marginBottom:0}}>{t("share.joinAbout")}</p></div>)}
-            <p className="yl-share-desc">{t("share.signinDesc")}</p><p className="yl-share-desc" style={{marginTop:8}}>{t("share.stepsTitle")}<br/>{t("share.step1")}<br/>{t("share.step2")}<br/>{t("share.step3")}</p>
+            <p className="yl-share-desc">{t("share.signinDesc")}</p>
             {authView==="main"&&(<>
             <div className="yl-auth-tabs">
               <button className={"yl-auth-tab"+(authTab==="google"?" on":"")} onClick={()=>{setAuthTab("google");setShareError("");setAuthErrorCode("");}}>Google</button>
@@ -9073,8 +9079,7 @@ function App(){
             
             <section className="yl-set-sec" data-setgroup="daily">
               <h3 className="yl-set-title"><Icon name="bell" size={16}/> {t("set.notifications")}</h3>
-              <p className="yl-set-desc">{t("set.notifDesc")}</p>
-              <p className="yl-set-desc">{t("set.notifCalHint")}</p>
+              <p className="yl-set-desc">{t("set.notifDesc")}{t("set.notifCalHint")}</p>
               {notifPerm==="granted"?<p className="yl-set-ok"><Icon name="check" size={13}/> {t("set.notifOn")}</p>:notifPerm==="denied"?<p className="yl-set-warn">{t("set.notifDenied")}</p>:<button className="yl-addbtn sm" onClick={handleNotifRequest}>{t("set.notifAllow")}</button>}
             {/* お願い系バナーは挨拶の下に、同時に1枚だけ（通知を優先） */}
             {members.length>0&&(()=>{const showNotif=showNotifBanner&&(hasReminders||members.some(m=>m.birthday));if(showNotif)return(
@@ -9119,7 +9124,6 @@ function App(){
             </section>
             <section className="yl-set-sec" data-setgroup="daily">
               <h3 className="yl-set-title"><Icon name="users" size={16}/> {t("set.memberOrder")}</h3>
-              <p className="yl-set-desc">{t("set.memberOrderDesc")}</p>
               {members.length>0&&<ul className="yl-wxmanage">{sortMembersByOrd(members).map((m,i,arr)=>(
                 <li key={m.id} className="yl-wxmrow">
                   <span className="yl-wxm-name">{avatarNode(m,"xs")} <span className="yl-wxm-nametext">{m.name}</span></span>
@@ -9132,12 +9136,18 @@ function App(){
             </section>
             <section className="yl-set-sec" data-setgroup="daily">
               <h3 className="yl-set-title"><Icon name="note" size={16}/> {t("sec.hiddenTitle")}</h3>
-              <p className="yl-set-desc">{t("sec.hiddenDesc")}</p>
               {(()=>{const rows=[];spaces.forEach(sp=>{["record","manage"].forEach(sg=>{hiddenFor(sp.id,sg).forEach(k=>{rows.push({sp,sg,k});});});});if(rows.length===0)return <p className="yl-set-desc">{t("sec.hiddenEmpty")}</p>;return(<ul className="yl-wxmanage">{rows.map(r=>(<li key={r.sp.id+r.sg+r.k} className="yl-wxmrow"><span className="yl-wxm-name">{avatarNode(r.sp,"xs")} <span className="yl-wxm-nametext">{r.sp.name} ・ {secTitleOf(r.k)}</span></span><span className="yl-wxm-acts"><button className="yl-addbtn sm" onClick={()=>showSection(r.sp.id,r.sg,r.k)}>{t("sec.showBtn")}</button></span></li>))}</ul>);})()}
             </section>
             <section className="yl-set-sec" data-setgroup="backup">
               <h3 className="yl-set-title"><Icon name="download" size={16}/> {t("set.backup")}</h3>
-              <p className="yl-set-desc">{t("backup.risk")}</p><p className="yl-set-desc">{t("offline.ok")}</p>{(()=>{const vals=Object.values(photos||{}).filter(v=>typeof v==="string");const mb=Math.round(vals.reduce((n,v)=>n+v.length*0.75,0)/1048576*10)/10;return <p className="yl-set-desc">{t("photo.usage",{mb,n:vals.length})}<br/>{t("photo.shareNote")}</p>;})()}<p className="yl-set-desc">{t("notif.honest")}</p><div className="yl-set-actions" style={{marginBottom:8}}><button className="yl-addbtn sm" onClick={()=>shareOrDownloadIcal(generateIcal(items,members,meEmoji,meName,meSkinTone))}><Icon name="calendar" size={14}/> {t("notif.calBtn")}</button></div><p className="yl-set-desc">{t("set.backupDesc")}<span className="yl-nowrap">{t("set.backupDesc2")}</span></p>
+              <p className="yl-set-desc">{t("backup.risk")}</p>
+              <Fold title={t("daily.seeMore")}>
+                <p className="yl-set-desc">{t("offline.ok")}</p>
+                {(()=>{const vals=Object.values(photos||{}).filter(v=>typeof v==="string");const mb=Math.round(vals.reduce((n,v)=>n+v.length*0.75,0)/1048576*10)/10;return <p className="yl-set-desc">{t("photo.usage",{mb,n:vals.length})}<br/>{t("photo.shareNote")}</p>;})()}
+                <p className="yl-set-desc">{t("notif.honest")}</p>
+                <div className="yl-set-actions" style={{marginBottom:8}}><button className="yl-addbtn sm" onClick={()=>shareOrDownloadIcal(generateIcal(items,members,meEmoji,meName,meSkinTone))}><Icon name="calendar" size={14}/> {t("notif.calBtn")}</button></div>
+                <p className="yl-set-desc">{t("set.backupDesc")}{t("set.backupDesc2")}</p>
+              </Fold>
               <div className="yl-set-actions">
                 <button className="yl-addbtn sm" onClick={exportData}><Icon name="download" size={14}/> {t("backup.export")}</button>
                 <button className="yl-addbtn sm" onClick={()=>{if(activeMember)setVetOpen(true);else showFlash(t("export.vetPick"));}}><Icon name="filetext" size={14}/> {t("export.vet")}</button>
@@ -9310,10 +9320,10 @@ function App(){
                         <IMEInput className="yl-input sm" value={editName} onChange={setEditName} onKeyDown={e=>e.key==="Enter"&&saveRename(activeMember.id)} placeholder={t("ph.name")}/>
                         {activeMember.kind==="person"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="smile" size={14}/> {t("prof.nickname")}<input className="yl-input sm" style={{marginTop:4}} value={editNickname} onChange={e=>setEditNickname(e.target.value)} placeholder={t("ph.nickname")}/></label>}
                         <label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="cake" size={14}/> {t("prof.birthday")}<BdayInput value={editBirthday} onChange={setEditBirthday}/></label>
-                        {activeMember.kind==="pet"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="gift" size={14}/> {t("prof.gotcha")}<BdayInput value={editGotcha} onChange={setEditGotcha}/><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("prof.gotchaDesc")}</span></label>}
-                        {activeMember.kind==="pet"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="paw" size={14}/> {activeMember.species==="cat"?t("prof.breedCat"):activeMember.species==="dog"?t("prof.breedDog"):t("prof.breedOther")}{t("common.optional")}<input className="yl-input sm" style={{marginTop:4}} list="yl-breed-list" value={editBreed} onChange={e=>setEditBreed(e.target.value)} placeholder={activeMember.species==="dog"?t("ph.breedDog"):activeMember.species==="cat"?t("ph.breedCat"):t("ph.breedOther")}/><datalist id="yl-breed-list">{breedOptionsFor(activeMember.species).map(b=><option key={b} value={b}/>)}</datalist><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{activeMember.species==="dog"?t("prof.breedDescDog"):t("prof.breedDescOther")}</span></label>}
+                        {activeMember.kind==="pet"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="gift" size={14}/> {t("prof.gotcha")}<BdayInput value={editGotcha} onChange={setEditGotcha}/></label>}
+                        {activeMember.kind==="pet"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="paw" size={14}/> {activeMember.species==="cat"?t("prof.breedCat"):activeMember.species==="dog"?t("prof.breedDog"):t("prof.breedOther")}{t("common.optional")}<input className="yl-input sm" style={{marginTop:4}} list="yl-breed-list" value={editBreed} onChange={e=>setEditBreed(e.target.value)} placeholder={activeMember.species==="dog"?t("ph.breedDog"):activeMember.species==="cat"?t("ph.breedCat"):t("ph.breedOther")}/><datalist id="yl-breed-list">{breedOptionsFor(activeMember.species).map(b=><option key={b} value={b}/>)}</datalist></label>}
                         {activeMember.kind==="pet"&&activeMember.species==="other"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="paw" size={14}/> {t("member.kindText")}<input className="yl-input sm" style={{marginTop:4}} value={editKindText} onChange={e=>setEditKindText(e.target.value)} placeholder={t("ph.kindText")}/></label>}
-                        {activeMember.kind==="pet"&&<div className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="heart" size={14}/> {t("prof.gender")}<span className="yl-seg-mini">{[{k:"男の子",l:t("gender.boy")},{k:"女の子",l:t("gender.girl")}].map(o=><button key={o.k} className={"yl-seg-mini-btn"+(editGender===o.k?" on":"")} onClick={()=>setEditGender(editGender===o.k?"":o.k)}>{o.l}</button>)}</span><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("prof.genderDesc")}</span></div>}
+                        {activeMember.kind==="pet"&&<div className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="heart" size={14}/> {t("prof.gender")}<span className="yl-seg-mini">{[{k:"男の子",l:t("gender.boy")},{k:"女の子",l:t("gender.girl")}].map(o=><button key={o.k} className={"yl-seg-mini-btn"+(editGender===o.k?" on":"")} onClick={()=>setEditGender(editGender===o.k?"":o.k)}>{o.l}</button>)}</span></div>}
                         {activeMember.kind==="person"&&<div className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="users" size={14}/> {t("prof.personType")}<span className="yl-seg-mini">{PERSON_TYPES.map(o=><button key={o.k} className={"yl-seg-mini-btn"+(editPersonType===o.k?" on":"")} onClick={()=>{setEditEmoji(e=>followPersonEmoji(e,editPersonType,o.k));setEditPersonType(o.k);}}>{t("ptype."+o.k)}</button>)}</span></div>}
                         {activeMember.kind==="person"&&<div className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="smile" size={14}/> {t("prof.gender")}<span className="yl-seg-mini">{genderOptsFor(editPersonType).map(o=><button key={o.k} className={"yl-seg-mini-btn"+(editGender===o.k?" on":"")} onClick={()=>setEditGender(editGender===o.k?"":o.k)}>{o.l}</button>)}</span></div>}
                       </div>
@@ -9321,10 +9331,10 @@ function App(){
                         <button type="button" className="yl-editsec-toggle" onClick={()=>setSecDetailOpen(o=>!o)} aria-expanded={secDetailOpen}>{t("prof.secDetail")}<span className="yl-editsec-caret">{secDetailOpen?"▲":"▼"}</span></button>
                         {secDetailOpen&&(<>
                           <label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="folder" size={14}/> {t("prof.folder")}<input className="yl-input sm" style={{marginTop:4}} value={editGroup} onChange={e=>setEditGroup(e.target.value)} placeholder={activeMember.kind==="person"?t("ph.folderPerson"):t("ph.folderPet")}/></label>
-                          <div className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="palette" size={14}/> {t("prof.calColor")}<button type="button" className="yl-colorpick-btn" onClick={()=>setColorPickOpen(o=>!o)} aria-expanded={colorPickOpen}><span className="yl-colordot" style={{background:colorOf(activeMember.id)}}/><span className="yl-colorpick-caret">{colorPickOpen?"▲":"▼"}</span></button>{colorPickOpen&&<span className="yl-colorrow">{MEMBER_COLORS.map(col=><button key={col} className={"yl-colordot"+(colorOf(activeMember.id)===col?" on":"")} style={{background:col}} onClick={()=>setMemberColor(col)} aria-label={t("a11y.pickColor")}/>)}</span>}<span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("prof.calColorDesc")}</span></div>
+                          <div className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="palette" size={14}/> {t("prof.calColor")}<button type="button" className="yl-colorpick-btn" onClick={()=>setColorPickOpen(o=>!o)} aria-expanded={colorPickOpen}><span className="yl-colordot" style={{background:colorOf(activeMember.id)}}/><span className="yl-colorpick-caret">{colorPickOpen?"▲":"▼"}</span></button>{colorPickOpen&&<span className="yl-colorrow">{MEMBER_COLORS.map(col=><button key={col} className={"yl-colordot"+(colorOf(activeMember.id)===col?" on":"")} style={{background:col}} onClick={()=>setMemberColor(col)} aria-label={t("a11y.pickColor")}/>)}</span>}</div>
                           {activeMember.kind==="pet"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="palette" size={14}/> {t("prof.coat")}<input className="yl-input sm" style={{marginTop:4}} list="yl-coat-list" value={editCoat} onChange={e=>setEditCoat(e.target.value)} placeholder={t("ph.coat")}/><datalist id="yl-coat-list">{coatOptionsFor(activeMember.species).map(c=><option key={c} value={c}/>)}</datalist></label>}
                           {activeMember.kind==="pet"&&<div className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="scissors" size={14}/> {t("prof.neuter")}<span className="yl-seg-mini">{[{k:"done",l:t("neuter.done")},{k:"not",l:t("neuter.not")}].map(o=><button key={o.k} className={"yl-seg-mini-btn"+(editNeuter===o.k?" on":"")} onClick={()=>setEditNeuter(editNeuter===o.k?"":o.k)}>{o.l}</button>)}</span></div>}
-                          {activeMember.kind==="pet"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="hash" size={14}/> {t("prof.microchip")}<input className="yl-input sm" style={{marginTop:4}} inputMode="numeric" value={editMicrochip} onChange={e=>setEditMicrochip(e.target.value)} placeholder={t("ph.microchip")}/><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("prof.microchipDesc")}</span></label>}
+                          {activeMember.kind==="pet"&&<label className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="hash" size={14}/> {t("prof.microchip")}<input className="yl-input sm" style={{marginTop:4}} inputMode="numeric" value={editMicrochip} onChange={e=>setEditMicrochip(e.target.value)} placeholder={t("ph.microchip")}/></label>}
                           {activeMember.kind==="person"&&<div className="yl-opt" style={{marginTop:6,width:"100%"}}><Icon name="droplet" size={14}/> {t("prof.blood")}<span className="yl-seg-mini">{BLOOD_OPTS.map(o=><button key={o} className={"yl-seg-mini-btn"+(editBlood===o?" on":"")} onClick={()=>setEditBlood(editBlood===o?"":o)}>{o}</button>)}</span></div>}
                         </>)}
                       </div>
@@ -9341,8 +9351,7 @@ function App(){
                         <span className="yl-set-desc" style={{marginTop:4,display:"block"}}>{editVisibility==="household"?t("prof.visShared"):t("prof.visPrivate")}{t("prof.visNote")}</span>
                       </div>}
                       <div className="yl-editsec">
-                        <button type="button" className="yl-editsec-toggle danger" onClick={()=>setSecDangerOpen(o=>!o)} aria-expanded={secDangerOpen}>{t("prof.dangerZone")}<span className="yl-editsec-caret">{secDangerOpen?"▲":"▼"}</span></button>
-                        {secDangerOpen&&(canManageMember(activeMember)?<button className="yl-member-del" onClick={()=>setConfirmDel(activeMember)}>{t("prof.deleteMember")}</button>:<p className="yl-set-desc">{t("prof.deleteNoPerm")}</p>)}
+                        {canManageMember(activeMember)?<button type="button" className="yl-member-del" onClick={()=>setConfirmDel(activeMember)}>{t("prof.deleteMember")}</button>:<p className="yl-set-desc">{t("prof.deleteNoPerm")}</p>}
                       </div>
                       <div className="yl-editbar">
                         <button type="button" className="yl-editbar-cancel" onClick={cancelMemberEdit}>{t("common.cancel")}</button>
@@ -9425,7 +9434,6 @@ function App(){
               defs.push({key:"chore",el:(
                 <section className="yl-chore">
                   <h2 className="yl-routine-title" style={{marginBottom:4}}>{curKind==="pet"?t("rec.choreTitlePet"):curKind==="me"?t("rec.choreTitleMe"):t("rec.choreTitleOther")}</h2>
-                  <p className="yl-set-desc" style={{marginBottom:10}}>{curKind==="pet"?t("rec.choreDescPet"):t("rec.choreDescOther")}</p>
                   {chores.length>0&&(
                     <ul className="yl-chore-list">
                       {chores.map(c=>{const el=elapsedLabel(c.lastDone,colorDays.warn,colorDays.alert);const editing=choreDateEdit&&choreDateEdit.id===c.id;return(
@@ -10064,7 +10072,6 @@ function App(){
               if(curKind==="person"&&["child","baby"].includes(activeMember.personType||"child"))defs.push({key:"growth",el:(
                 <section className="yl-growth">
                   <h2 className="yl-routine-title" style={{marginBottom:6}}>{t("growth.title")}</h2>
-                  <p className="yl-set-desc" style={{marginBottom:10}}>{t("growth.desc")}</p>
                   <div className="yl-growth-cats">{MILESTONE_CATS.map(c=><button key={c.key} className={"yl-growth-cat"+(msCat===c.key?" on":"")} onClick={()=>setMsCat(c.key)}><Icon name={c.icon} size={14}/> {c.label}</button>)}</div>
                   <div className="yl-growth-presets">{MILESTONE_PRESETS[msCat].filter(p=>!growthRecords.some(g=>g.title===p)&&!((growthHidden[tab]||[]).includes(p))).map(p=>(<span key={p} className="yl-growth-presetwrap"><button className="yl-growth-preset" onClick={()=>addMilestone(msCat,p)}>＋ {p}</button><button className="yl-growth-presetx" onClick={()=>{const next={...growthHidden,[tab]:[...(growthHidden[tab]||[]),p]};setGrowthHidden(next);try{localStorage.setItem("loalife-growth-hidden-v1",JSON.stringify(next));}catch(e){}}} aria-label={t("growth.hidePreset")}>×</button></span>))}</div>
                   <div className="yl-growth-custom"><input className="yl-input sm" value={msDraft} onChange={e=>setMsDraft(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addMilestone(msCat,msDraft)} placeholder={t("growth.custom")}/><button className="yl-addbtn sm" onClick={()=>addMilestone(msCat,msDraft)}>{t("common.plusRecord")}</button></div>
@@ -10140,7 +10147,6 @@ function App(){
               if(curKind==="person"&&(activeMember.personType||"child")==="child")defs.push({key:"help",el:(
                 <section className="yl-help-sec">
                   <div className="yl-routine-head"><h2 className="yl-routine-title">{t("points.title")}</h2><span className="yl-point-total"><Icon name="sparkles" size={14}/> {t("points.total",{n:pointStats.total})}<span className="yl-point-week">{t("points.week",{n:pointStats.week})}</span></span></div>
-                  <p className="yl-set-desc" style={{marginBottom:8}}>{t("points.desc")}</p>
                   {(()=>{const cfg=pointCfgOf(tab);const goal=Number(cfg.goal)||0;return(<div className="yl-points-goal">{goal>0&&<p className="yl-points-goaltext">{t("points.goalPt")} {goal}pt{cfg.reward?" ・ "+t("points.reward")+"："+cfg.reward:""}（{pointStats.total}/{goal}）{pointStats.total>=goal?" 🎉 "+t("points.reached"):""}</p>}<button className="yl-btn-ghost sm" onClick={()=>setPointCfgOpen(o=>!o)}>{t("points.editPt")}</button>{pointCfgOpen&&(<div className="yl-points-cfg"><label className="yl-opt">{t("points.goalPt")}<input type="number" inputMode="numeric" className="yl-health-num" value={cfg.goal||""} onChange={e=>savePointCfg(tab,{goal:e.target.value})}/></label><label className="yl-opt">{t("points.reward")}<input className="yl-input sm" value={cfg.reward||""} onChange={e=>savePointCfg(tab,{reward:e.target.value})} placeholder={t("points.rewardPh")}/></label>{HELP_PRESETS.map(h=>(<div key={h.task} className="yl-points-cfgrow"><span>{h.task}</span><span><input type="number" inputMode="numeric" className="yl-health-num" value={(cfg.pts||{})[h.task]!=null?(cfg.pts||{})[h.task]:h.pt} onChange={e=>savePointCfg(tab,{pts:{...(cfg.pts||{}),[h.task]:Number(e.target.value)||0}})}/> pt</span></div>))}</div>)}</div>);})()}
                   <div className="yl-growth-presets">{HELP_PRESETS.map(h=><button key={h.task} className="yl-growth-preset" onClick={()=>addPoint(h.task,pointPtOf(tab,h))}>＋ {h.task} <b>+{pointPtOf(tab,h)}</b></button>)}</div>
                   <div className="yl-growth-custom"><input className="yl-input sm" value={pointTask} onChange={e=>setPointTask(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addPoint(pointTask,Number(pointCustomPt)||1)} placeholder={t("points.custom")}/><span className="yl-points-ptin"><input type="number" inputMode="numeric" className="yl-health-num" value={pointCustomPt} onChange={e=>setPointCustomPt(e.target.value)}/>pt</span><button className="yl-addbtn sm" onClick={()=>addPoint(pointTask,Number(pointCustomPt)||1)}>{t("common.plusRecord")}</button></div>
@@ -10205,7 +10211,6 @@ function App(){
               if(curKind==="pet")defs.push({key:"foodreg",el:(
                 <section className="yl-foodreg">
                   <div className="yl-toilet-head"><h2 className="yl-routine-title" style={{margin:0}}>{t("foodreg.title")}</h2></div>
-                  <p className="yl-set-desc">{t("foodreg.desc")}</p>
                   {foodDefs.length>0&&<ul className="yl-foodlist">{foodDefs.map(d=>(
                     <li key={d.id} className="yl-fooditem">
                       <span className={"yl-food-badge t-"+d.foodType}><Icon name={foodTypeMeta(d.foodType,activeMember&&activeMember.species).ic} size={12}/> {t("foodtype."+d.foodType)}</span>
@@ -10842,8 +10847,7 @@ function App(){
             <p className="yl-set-desc" style={{marginBottom:2}}>{t("about.version")}：<strong>{t("about.betaBuild",{v:"2026.11.26"})}</strong></p>
             <div className="yl-emg-sec">
               <div className="yl-emg-sectitle"><span><Icon name="sparkles" size={15}/> {t("wn.recentTitle")}</span></div>
-              <ul className="yl-whatsnew-list">
-                {[
+              {(()=>{const wnRows=[
                   ["📈","体重グラフと数値項目が充実","体重グラフに目標の目安帯がつきました。好きな数値項目を追加して、記録とグラフで見られます（2026-11-26）"],
                   ["🗂️","書類を端末の中に保存","保険証や証明書の写真を、この端末の中だけに保存できます。期限が近づくとお知らせします（2026-11-26）"],
                   ["🐾","シッターへの期間限定共有","預け先へ、期間を決めて記録を共有できるように。見られる子や、記録できるかどうかも選べます（2026-11-26）"],
@@ -10880,10 +10884,7 @@ function App(){
                   ["🌈","虹の橋（お別れの記録）","そっと思い出を振り返るモードに"],
                   ["📸","「1年前の今日」の思い出","過去の同じ日をホームでふりかえり"],
                   ["🌦","お散歩判定に気象庁の警報を反映","警報中は「お散歩は控えて」を表示"],
-                  ].map((r,i)=>(
-                  <li key={i} className="yl-whatsnew-item"><span className="yl-whatsnew-emoji"><EmojiIcon emoji={r[0]} size={17}/></span><span className="yl-whatsnew-body"><span className="yl-whatsnew-title">{r[1]}</span><span className="yl-whatsnew-desc">{r[2]}</span></span></li>
-                ))}
-              </ul>
+                  ];const wnItem=(r,i)=>(<li key={i} className="yl-whatsnew-item"><span className="yl-whatsnew-emoji"><EmojiIcon emoji={r[0]} size={17}/></span><span className="yl-whatsnew-body"><span className="yl-whatsnew-title">{r[1]}</span><span className="yl-whatsnew-desc">{r[2]}</span></span></li>);return(<><ul className="yl-whatsnew-list">{wnRows.slice(0,6).map(wnItem)}</ul><Fold title={t("daily.seeMore")}><ul className="yl-whatsnew-list">{wnRows.slice(6).map(wnItem)}</ul></Fold></>);})()}
             </div>
             <div className="yl-emg-sec">
               <div className="yl-emg-sectitle"><span><Icon name="clock" size={15}/> {t("wn.comingTitle")}</span></div>
@@ -10904,22 +10905,26 @@ function App(){
               <p className="yl-set-desc" style={{marginTop:6}}>{t("about.version")}：<strong>{t("about.betaBuild",{v:"2026.11.26"})}</strong></p>
             </div>
             <div className="yl-emg-sec">
-              <div className="yl-emg-sectitle"><span><Icon name="download" size={15}/> {t("about.dataTitle")}</span></div>
-              <p className="yl-set-desc">{t("about.privacyBody")}</p>
-              <p className="yl-set-desc" style={{marginTop:6}}>{t("about.analyticsBody")}</p>
+              <Fold title={<span><Icon name="download" size={15}/> {t("about.dataTitle")}</span>}>
+                <p className="yl-set-desc">{t("about.privacyBody")}</p>
+                <p className="yl-set-desc" style={{marginTop:6}}>{t("about.analyticsBody")}</p>
+              </Fold>
             </div>
             <div className="yl-emg-sec">
-              <div className="yl-emg-sectitle"><span><Icon name="users" size={15}/> {t("about.shareTitle")}</span></div>
-              <p className="yl-set-desc">{t("about.shareBody")}</p>
+              <Fold title={<span><Icon name="users" size={15}/> {t("about.shareTitle")}</span>}>
+                <p className="yl-set-desc">{t("about.shareBody")}</p>
+              </Fold>
             </div>
             <div className="yl-emg-sec">
-              <div className="yl-emg-sectitle"><span><Icon name="alert" size={15}/> {t("about.noticeTitle")}</span></div>
-              <p className="yl-set-desc">{t("about.noticeBodyA")}<strong>{t("about.noticeBodyB")}</strong>{t("about.noticeBodyC")}</p>
+              <Fold title={<span><Icon name="alert" size={15}/> {t("about.noticeTitle")}</span>}>
+                <p className="yl-set-desc">{t("about.noticeBodyA")}<strong>{t("about.noticeBodyB")}</strong>{t("about.noticeBodyC")}</p>
+              </Fold>
             </div>
             <div className="yl-emg-sec">
-              <div className="yl-emg-sectitle"><span><Icon name="note" size={15}/> {t("about.termsTitle")}</span></div>
-              <p className="yl-set-desc">{t("about.termsBody")}</p>
-              <p className="yl-set-desc" style={{marginTop:8}}><strong>{t("contact.title")}</strong><br/>{CONTACT_EMAIL?<a href={"mailto:"+CONTACT_EMAIL}>{CONTACT_EMAIL}</a>:t("contact.body")}</p>
+              <Fold title={<span><Icon name="note" size={15}/> {t("about.termsTitle")}</span>}>
+                <p className="yl-set-desc">{t("about.termsBody")}</p>
+                <p className="yl-set-desc" style={{marginTop:8}}><strong>{t("contact.title")}</strong><br/>{CONTACT_EMAIL?<a href={"mailto:"+CONTACT_EMAIL}>{CONTACT_EMAIL}</a>:t("contact.body")}</p>
+              </Fold>
             </div>
             <button className="yl-addbtn" style={{width:"100%",marginTop:6}} onClick={()=>setAboutOpen(false)}>{t("common.close")}</button>
           </div>
@@ -11194,7 +11199,6 @@ function App(){
         <div className="yl-help-ov" onClick={requestCloseCardScreen}>
           <div className="yl-help-page yl-cardscreen" onClick={e=>e.stopPropagation()}>
             <div className="yl-help-head"><h3>{t("card.section")}</h3><button className="yl-help-close" onClick={requestCloseCardScreen} aria-label={t("common.close")}>×</button></div>
-            <p className="yl-help-sec">{t("card.desc")}</p>
             <p className="yl-cardsec-label">{t("card.previewLabel")}</p>
             <PetCardView preview state="ok" data={pvDoc} lang={lang} onStart={()=>{}} onLang={()=>{}}/>
             {fireUser&&canManageMember(cm)?(
@@ -11228,31 +11232,28 @@ function App(){
             ):(
               <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>{t("card.qrTitle")}</span><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.qrNeedPublish")}</span></div>
             )}
-            <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>{t("card.themeLabel")}</span><div className="yl-themepick">{CARD_THEMES.map(th=>{const pvSrc=photos[editCardPhoto]||photos[cm.avatar];return(<button key={th} type="button" className={"yl-themeprev tp-"+th+(editCardTheme===th?" on":"")} onClick={()=>applyCardTheme(cm,th)} aria-label={t("card.theme."+th)}><span className="tp-hero">{pvSrc?<img src={pvSrc} alt=""/>:<span className="tp-emoji">{initialOf(cm.name)}</span>}</span><span className="tp-name">{cm.name}</span><span className="tp-label">{t("card.theme."+th)}</span></button>);})}</div><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.themeDesc")}</span><span className="yl-set-desc" style={{width:"100%",marginTop:2}}>{t("card.themeInstant")}</span></div>
-            <div className="yl-opt" style={{marginTop:10,width:"100%"}}><span>{t("card.photo")}</span><div style={{display:"flex",gap:10,alignItems:"center",marginTop:6}}>{(photos[editCardPhoto]||photos[cm.avatar])?<img src={photos[editCardPhoto]||photos[cm.avatar]} alt="" style={{width:64,height:64,objectFit:"cover",borderRadius:12}}/>:<span style={{fontSize:34}}>{initialOf(cm.name)}</span>}<div style={{display:"flex",flexDirection:"column",gap:6,alignItems:"flex-start"}}><label className="yl-addbtn sm" style={{cursor:"pointer"}}>{t("card.photoPick")}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickPetCardPhoto}/></label><button type="button" className="yl-quickcond-btn" onClick={()=>setCardPickOpen(o=>!o)}>{t("card.photoFromAlbum")}</button>{editCardPhoto&&<button type="button" className="yl-linkbtn" onClick={()=>setEditCardPhoto("")}>{t("card.photoUseProfile")}</button>}</div></div>{cardPickOpen&&(()=>{const ids=memberPhotoIds(cm.id);return ids.length?(<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{ids.map(pid=>(<button key={pid} type="button" onClick={()=>pickCardPhotoFromAlbum(pid)} style={{padding:0,border:"none",background:"none",cursor:"pointer"}}>{photos[pid]?<img src={photos[pid]} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:8}}/>:<span style={{display:"inline-block",width:52,height:52,borderRadius:8,background:"rgba(0,0,0,.08)"}}/>}</button>))}</div>):(<span className="yl-set-desc" style={{width:"100%",marginTop:6}}>{t("card.photoAlbumEmpty")}</span>);})()}<span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.photoDesc")}</span></div>
+            <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span>{t("card.themeLabel")}</span><p className="yl-set-desc" style={{marginTop:2}}>{t("card.themeInstant")}</p><div className="yl-themepick">{CARD_THEMES.map(th=>{const pvSrc=photos[editCardPhoto]||photos[cm.avatar];return(<button key={th} type="button" className={"yl-themeprev tp-"+th+(editCardTheme===th?" on":"")} onClick={()=>applyCardTheme(cm,th)} aria-label={t("card.theme."+th)}><span className="tp-hero">{pvSrc?<img src={pvSrc} alt=""/>:<span className="tp-emoji">{initialOf(cm.name)}</span>}</span><span className="tp-name">{cm.name}</span><span className="tp-label">{t("card.theme."+th)}</span></button>);})}</div></div>
+            <div className="yl-opt" style={{marginTop:10,width:"100%"}}><span>{t("card.photo")}</span><div style={{display:"flex",gap:10,alignItems:"center",marginTop:6}}>{(photos[editCardPhoto]||photos[cm.avatar])?<img src={photos[editCardPhoto]||photos[cm.avatar]} alt="" style={{width:64,height:64,objectFit:"cover",borderRadius:12}}/>:<span style={{fontSize:34}}>{initialOf(cm.name)}</span>}<div style={{display:"flex",flexDirection:"column",gap:6,alignItems:"flex-start"}}><label className="yl-addbtn sm" style={{cursor:"pointer"}}>{t("card.photoPick")}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickPetCardPhoto}/></label><button type="button" className="yl-quickcond-btn" onClick={()=>setCardPickOpen(o=>!o)}>{t("card.photoFromAlbum")}</button>{editCardPhoto&&<button type="button" className="yl-linkbtn" onClick={()=>setEditCardPhoto("")}>{t("card.photoUseProfile")}</button>}</div></div>{cardPickOpen&&(()=>{const ids=memberPhotoIds(cm.id);return ids.length?(<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{ids.map(pid=>(<button key={pid} type="button" onClick={()=>pickCardPhotoFromAlbum(pid)} style={{padding:0,border:"none",background:"none",cursor:"pointer"}}>{photos[pid]?<img src={photos[pid]} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:8}}/>:<span style={{display:"inline-block",width:52,height:52,borderRadius:8,background:"rgba(0,0,0,.08)"}}/>}</button>))}</div>):(<span className="yl-set-desc" style={{width:"100%",marginTop:6}}>{t("card.photoAlbumEmpty")}</span>);})()}</div>
             <div className="yl-opt" style={{marginTop:10,width:"100%"}}><span>{t("card.photos")}</span>
               {editCardPhotos.length>0&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>{editCardPhotos.map(pid=>(<span key={pid} style={{position:"relative",display:"inline-block"}}>{photos[pid]?<img src={photos[pid]} alt="" style={{width:64,height:64,objectFit:"cover",borderRadius:12}}/>:<span style={{display:"inline-block",width:64,height:64,borderRadius:12,background:"rgba(0,0,0,.08)"}}/>}<button type="button" aria-label="×" onClick={()=>setEditCardPhotos(list=>list.filter(x=>x!==pid))} style={{position:"absolute",top:-6,right:-6,width:22,height:22,borderRadius:11,border:"none",background:"#B3543F",color:"#fff",cursor:"pointer",lineHeight:1}}>×</button></span>))}</div>}
               {editCardPhotos.length<3&&<div style={{display:"flex",gap:6,marginTop:8,flexWrap:"wrap"}}><label className="yl-addbtn sm" style={{cursor:"pointer"}}>{t("card.photoAdd")}<input type="file" accept="image/*" style={{display:"none"}} onChange={pickCardExtraPhoto}/></label><button type="button" className="yl-quickcond-btn" onClick={()=>setCardExtraPickOpen(o=>!o)}>{t("card.photoFromAlbum")}</button></div>}
               {cardExtraPickOpen&&(()=>{const ids=memberPhotoIds(cm.id);return ids.length?(<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{ids.map(pid=>(<button key={pid} type="button" onClick={()=>pickCardExtraFromAlbum(pid)} style={{padding:0,border:"none",background:"none",cursor:"pointer"}}>{photos[pid]?<img src={photos[pid]} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:8}}/>:<span style={{display:"inline-block",width:52,height:52,borderRadius:8,background:"rgba(0,0,0,.08)"}}/>}</button>))}</div>):(<span className="yl-set-desc" style={{width:"100%",marginTop:6}}>{t("card.photoAlbumEmpty")}</span>);})()}
-              <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.photosDesc")}</span>
             </div>
             <p className="yl-cardsec-label" style={{marginTop:14}}>{t("card.fieldsTitle")}</p>
             <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>{t("card.personality")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editPersonality} onChange={e=>setEditPersonality(e.target.value)} placeholder={t("card.personalityPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowPersonality} onChange={e=>setEditShowPersonality(e.target.checked)}/> {t("card.showOnCard")}</label></div>
             <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>{t("card.skills")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editSkills} onChange={e=>setEditSkills(e.target.value)} placeholder={t("card.skillsPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowSkills} onChange={e=>setEditShowSkills(e.target.checked)}/> {t("card.showOnCard")}</label></div>
             <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>{t("card.favSnack")}</span><input className="yl-input sm" style={{marginTop:4}} value={editFavSnack} onChange={e=>setEditFavSnack(e.target.value)} placeholder={t("card.favSnackPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowFavSnack} onChange={e=>setEditShowFavSnack(e.target.checked)}/> {t("card.showOnCard")}</label></div>
             <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span><Icon name="alert" size={14}/> {t("card.caution")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editCaution} onChange={e=>setEditCaution(e.target.value)} placeholder={t("card.cautionPh")}/><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowCaution} onChange={e=>setEditShowCaution(e.target.checked)}/> {t("card.showOnCard")}</label></div>
-            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>{t("card.instagram")}</span><input className="yl-input sm" style={{marginTop:4}} value={editInstagram} onChange={e=>setEditInstagram(e.target.value)} placeholder={t("card.snsPh")}/><span style={{display:"block",marginTop:6}}>{t("card.tiktok")}</span><input className="yl-input sm" style={{marginTop:4}} value={editTiktok} onChange={e=>setEditTiktok(e.target.value)} placeholder={t("card.snsPh")}/><span style={{display:"block",marginTop:6}}>▶️ {t("card.youtube")}</span><input className="yl-input sm" style={{marginTop:4}} value={editYoutube} onChange={e=>setEditYoutube(e.target.value)} placeholder={t("card.youtubePh")}/><span style={{display:"block",marginTop:6}}>{t("card.video")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardVideo} onChange={e=>setEditCardVideo(e.target.value)} placeholder={t("card.videoPh")}/><span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.videoDesc")}</span><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowSns} onChange={e=>setEditShowSns(e.target.checked)}/> {t("card.showOnCard")}</label></div>
+            <div className="yl-opt" style={{marginTop:6,width:"100%"}}><span>{t("card.instagram")}</span><input className="yl-input sm" style={{marginTop:4}} value={editInstagram} onChange={e=>setEditInstagram(e.target.value)} placeholder={t("card.snsPh")}/><span style={{display:"block",marginTop:6}}>{t("card.tiktok")}</span><input className="yl-input sm" style={{marginTop:4}} value={editTiktok} onChange={e=>setEditTiktok(e.target.value)} placeholder={t("card.snsPh")}/><span style={{display:"block",marginTop:6}}>▶️ {t("card.youtube")}</span><input className="yl-input sm" style={{marginTop:4}} value={editYoutube} onChange={e=>setEditYoutube(e.target.value)} placeholder={t("card.youtubePh")}/><span style={{display:"block",marginTop:6}}>{t("card.video")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardVideo} onChange={e=>setEditCardVideo(e.target.value)} placeholder={t("card.videoPh")}/><p className="yl-set-desc" style={{marginTop:2}}>{t("card.videoDesc")}</p><label className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editShowSns} onChange={e=>setEditShowSns(e.target.checked)}/> {t("card.showOnCard")}</label></div>
             <div className="yl-opt" style={{marginTop:14,width:"100%"}}><span><Icon name="alert" size={14}/> {t("card.lostTitle")}</span>
               <label className="yl-lost-foundtoggle" style={{marginTop:6}}><input type="checkbox" checked={editCardLost} onChange={e=>setEditCardLost(e.target.checked)}/> {t("card.lostToggle")}</label>
               <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostDesc")}</span>
               {editCardLost&&<>
                 <span style={{display:"block",marginTop:8}}>{t("card.lostContact")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostContact} onChange={e=>setEditCardLostContact(e.target.value)} placeholder={t("card.lostContactPh")}/>
-                <span style={{display:"block",marginTop:8}}>{t("card.lostOwner")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostOwner} onChange={e=>setEditCardLostOwner(e.target.value)}/>
-                <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostOwnerHint")}</span>
+                <span style={{display:"block",marginTop:8}}>{t("card.lostOwner")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostOwner} onChange={e=>setEditCardLostOwner(e.target.value)}/><p className="yl-set-desc" style={{marginTop:2}}>{t("card.lostOwnerHint")}</p>
                 <span style={{display:"block",marginTop:8}}>{t("card.lostNote")}</span><textarea className="yl-input sm" style={{marginTop:4}} rows={2} value={editCardLostNote} onChange={e=>setEditCardLostNote(e.target.value)} placeholder={t("card.lostNotePh")}/>
                 <span style={{display:"block",marginTop:10}}>{t("card.lostSns")}</span>
                 {regSns.length?regSns.map(s=>(<label key={s.kind} className="yl-lost-foundtoggle" style={{marginTop:4}}><input type="checkbox" checked={editCardLostSns.indexOf(s.kind)>=0} onChange={e=>setEditCardLostSns(list=>e.target.checked?[...list,s.kind]:list.filter(k=>k!==s.kind))}/> {lostSnsLabel(s.kind)}</label>)):(<span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostSnsNone")}</span>)}
-                <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostSnsDesc")}</span>
                 <span style={{display:"block",marginTop:10}}>{t("card.lostSighting")}</span>
                 <span style={{display:"block",marginTop:6}}>{t("lost.placeLabel")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostPlace} onChange={e=>setEditCardLostPlace(e.target.value)} placeholder={t("lost.placePh")}/>
                 <span style={{display:"block",marginTop:6}}>{t("lost.placeNoteLabel")}</span><input className="yl-input sm" style={{marginTop:4}} value={editCardLostPlaceNote} onChange={e=>setEditCardLostPlaceNote(e.target.value)} placeholder={t("lost.placeNotePh")}/>
@@ -11262,7 +11263,6 @@ function App(){
                 <div style={{marginTop:8}}>{t("lost.temperLabel")}<span className="yl-seg-mini wrap">{TEMPER_OPTS.map(o=><button key={o.k} type="button" className={"yl-seg-mini-btn"+(editCardLostPlea===o.k?" on":"")} onClick={()=>setEditCardLostPlea(o.k)}>{t("temper."+(o.k||"unset"))}</button>)}</span></div>
               </>}
               <button type="button" className="yl-addbtn modal" style={{marginTop:12}} onClick={()=>{saveCardEdit(cm.id);setTab(cm.id);setMemberSel(cm.id);setLostOpen(true);}}>{t("card.lostPrint")}</button>
-              <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostPrintNote")}</span>
             </div>
             <div className="yl-modal-btns">
               <button type="button" className="yl-btn-ghost" onClick={requestCloseCardScreen}>{t("common.cancel")}</button>
@@ -11888,7 +11888,7 @@ function App(){
             <p className="yl-modal-body">{t("contact.hint")}</p>
             {contactEdit.isPet&&<><span style={{display:"block",marginTop:8}}>{t("card.lostOwner")}</span>
             <input className="yl-input sm" style={{marginTop:4}} value={contactEdit.owner} onChange={e=>setContactEdit(c=>({...c,owner:e.target.value}))}/>
-            <span className="yl-set-desc" style={{width:"100%",marginTop:4}}>{t("card.lostOwnerHint")}</span></>}
+</>}
             <span style={{display:"block",marginTop:10}}>{t("contact.titleLabel")}</span>
             <input className="yl-input sm" style={{marginTop:4}} value={contactEdit.title} onChange={e=>setContactEdit(c=>({...c,title:e.target.value}))} placeholder={t("contact.titlePh")}/>
             <span style={{display:"block",marginTop:10}}>{t("contact.phone")}</span>
